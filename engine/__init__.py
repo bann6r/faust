@@ -24,7 +24,6 @@ _LAZY_EXPORTS = {
     "Renderer": (".anura", "Renderer"),
     "AnuraRenderer": (".anura", "Renderer"),
     "VulkanRenderer": (".anura", "VulkanRenderer"),
-    "VulkanRenderer": (".vulkan", "VulkanRenderer"),
     "GPUInfo": (".gpu", "GPUInfo"),
     "inspect_device_properties": (".gpu", "inspect_device_properties"),
     "validate_context": (".gpu", "validate_context"),
