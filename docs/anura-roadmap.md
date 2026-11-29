@@ -20,7 +20,7 @@ sample agree.
 | Procedural triangle pipeline | Implemented | Replace fixed pipeline with scene draw path |
 | CPU camera and scene types | Implemented | Vulkan projection is explicit; connect camera uniforms |
 | CPU mesh/material data | Implemented | GPU resources and material descriptors |
-| FBX import | Optional CPU-side path | Preserve material slots, transforms, and texture references |
+| GLB/glTF import | CPU-side path | Preserve material slots and texture references in the renderer |
 | Depth, indexed drawing | Not implemented | Depth image, depth attachment, vertex/index buffers |
 | Textures | Not implemented in Vulkan | Staging uploads, image layouts, samplers, mip generation |
 | PBR | Not implemented | Metallic-roughness BRDF, normal/roughness/metallic/AO maps |
@@ -41,7 +41,7 @@ sample agree.
 - Record one indexed draw per RenderObject; verify multiple overlapping
   objects render with correct depth.
 
-**Exit criteria:** the existing FBX sample renders as geometry with a movable
+**Exit criteria:** the GLB sample renders as geometry with a movable
 camera, correct depth, and no per-frame GPU allocation.
 
 ### 2. Material and texture pipeline
