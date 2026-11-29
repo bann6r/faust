@@ -1,6 +1,6 @@
-# Faust renderer roadmap
+# Anura renderer roadmap
 
-Faust is a renderer project, not a drop-in Unreal Engine replacement today. The
+Anura is Faust's rendering subsystem, not a drop-in Unreal Engine replacement today. The
 current implementation is a Vulkan 1.0 presentation milestone: it creates a
 GLFW surface, selects a graphics/present device, builds a swapchain and a
 triangle-only graphics pipeline, and presents frames. CPU scene, camera,
