@@ -1,57 +1,64 @@
-# faust
+# Faust
 
-faust is a ~~python-first~~ python GPU accelerated forward renderer ~~built on moderngl~~ PLANNING TO GO FULL VULKAN SHIT
+Faust is a game engine. **Anura** is its rendering subsystem.
 
-this rubbish application owns the window and OpenGL context for the currently working sample. the Vulkan backend is being built alongside it, because apparently one graphics API wasn't enough.
+The project is under active development. Faust owns the game-facing engine API and application foundation; Anura owns rendering backends and GPU presentation.
 
-## capabilities
+## Architecture
 
-- OpenGL 3.3 forward metallic/roughness renderer (GGX + Smith)
-- mesh instances, materials, directional lighting, perspective cameras
-- FBX import through pyassimp
-- sRGB base-color texture sampling with mipmaps
-- optional equirectangular EXR background
-- headless CPU-side camera, material, scene, and capability tests
-- Vulkan instance, device, swapchain, render pass and graphics pipeline
-- Vulkan command buffers, synchronization and presentation
-- ~~one (1) procedural triangle. groundbreaking.~~ currently the Vulkan sample
+- `faust` — the game engine package and repository identity
+- `faust.anura` — the Anura rendering API
+- OpenGL 3.3 forward metallic/roughness rendering (GGX + Smith)
+- Vulkan 1.0 instance, device, swapchain, graphics pipeline, synchronization, and presentation
+- Mesh instances, materials, directional lighting, perspective cameras, FBX import, and optional EXR backgrounds
 
-even though faust is inspired by Unreal's renderer, faust is an engine foundation, not a full Unreal replacement.
+Import the engine and renderer separately:
 
-**Important:** `python game.py` runs the existing scene renderer and shows the FBX bottle with its texture and optional EXR skybox. The Vulkan backend is still an early triangle-only prototype; it has not replaced the scene renderer yet.
+```python
+from faust import anura, engine
 
-the plan is to move the existing scene features to Vulkan one by one, without deleting the working demo before the replacement can do the same job. revolutionary concept, apparently.
+scene = engine.Scene()
+renderer = anura.Renderer(context)
+```
 
-see [docs/renderer-roadmap.md](docs/renderer-roadmap.md) for the ~~boring technical details~~ sacred scrolls.
+The established OpenGL scene path is currently the feature-rich sample. The Vulkan backend is an early triangle-only prototype and has not yet reached feature parity.
 
 ## Install
 
-~~python 3.10+ is recommended~~ GO FULL PYTHON 3.12+
-
-    python -m pip install -r requirements.txt
+```sh
+python -m pip install -r requirements.txt
+```
 
 FBX import needs PyAssimp and the native Assimp library. See [docs/asset_importing.md](docs/asset_importing.md). EXR skyboxes need OpenEXR.
 
 Vulkan development additionally needs the Vulkan SDK and `glslc` on PATH.
 
-## run the sample
+## Run
 
-    python game.py
+Run the current scene sample:
 
-press esc to close. SHOUTOUT TO POLY HAVEN
+```sh
+python game.py
+```
 
-this restores the pre-migration sample: FBX bottle, base-color texture, directional light, camera, rotation, and optional EXR skybox.
+Run the Vulkan bring-up sample:
 
-to run the tiny Vulkan bring-up sample instead:
+```sh
+python game_vulkan.py
+```
 
-    python game_vulkan.py
+Press Escape to close either sample.
 
-## test
+## Test
 
-    python -m pytest -q
+```sh
+python -m pytest -q
+```
 
 CPU-side tests do not create a window or require a graphics driver.
 
+See [docs/anura-roadmap.md](docs/anura-roadmap.md) for the renderer roadmap.
+
 ---
 
-faust IS IN WIP btw.
+Faust is a work in progress.
