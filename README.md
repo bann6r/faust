@@ -8,7 +8,7 @@ this rubbish application owns the window and OpenGL context for the currently wo
 
 - Anura OpenGL 3.3 forward metallic/roughness renderer (GGX + Smith)
 - mesh instances, materials, directional lighting, perspective cameras
-- FBX import through pyassimp
+- GLB/glTF mesh import through Trimesh
 - sRGB base-color texture sampling with mipmaps
 - optional equirectangular EXR background
 - headless CPU-side camera, material, scene, and capability tests
@@ -33,7 +33,7 @@ the GUI uses the bundled Onest variable font everywhere, including Qt dialogs an
 python game.py
 ```
 
-this runs the existing scene renderer and shows the FBX bottle with its texture and optional EXR skybox.
+this runs the scene renderer with the boulder GLB and optional EXR skybox. GLB material textures are not wired into Faust materials yet, so the sample currently uses a simple stone-colored material.
 
 to run the tiny Vulkan bring-up sample instead:
 
@@ -49,7 +49,7 @@ python game_vulkan.py
 python -m pip install -r requirements.txt
 ```
 
-FBX import needs PyAssimp and the native Assimp library. See [docs/asset_importing.md](docs/asset_importing.md). EXR skyboxes need OpenEXR.
+GLB/glTF mesh import uses Trimesh. Convert other model formats to GLB before importing. See [docs/asset_importing.md](docs/asset_importing.md). EXR skyboxes need OpenEXR.
 
 Vulkan development additionally needs the Vulkan SDK and `glslc` on PATH.
 
