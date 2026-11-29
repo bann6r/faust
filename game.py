@@ -38,10 +38,10 @@ SCENE_CONFIG = {
     "near_clip": 0.1,
     "far_clip": 100.0,
     "mesh": {
-        "path": "assets/multi_cleaner_bottle_4k.glb",
+        "path": "assets/boulder_01_4k.gltf",
         "base_color_texture": "assets/textures/multi_cleaner_bottle_diff_4k.jpg",
         "material": {
-            "name": "CleanerBottle",
+            "name": "boulder",
             "base_color": (1.0, 1.0, 1.0),
             "metallic": 0.0,
             "roughness": 0.5,
