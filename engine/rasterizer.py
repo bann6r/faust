@@ -1,4 +1,4 @@
-"""Forward PBR renderer for Faust's current OpenGL prototype.
+"""Forward PBR renderer for Anura's current OpenGL prototype.
 
 This module owns the geometry/shader/GPU resources for this test renderer.
 It does not own windows, scenes, asset loading, or the game loop.
@@ -242,7 +242,7 @@ class PBRRenderer:
         self.program["ambient_radiance"].value = tuple(float(v) for v in ambient)
 
     def render_mesh(self, mesh, model, view, projection, material, camera_position, base_color_texture=None, *, light_direction=(0.45, 0.8, 0.35), light_radiance=(4.0, 3.8, 3.5), ambient_radiance=(0.10, 0.12, 0.16)):
-        """Render a Faust Mesh using its UV0 channel and optional sRGB albedo."""
+        """Render a Anura mesh using its UV0 channel and optional sRGB albedo."""
         if not isinstance(material, Material):
             raise TypeError("material must be a Faust Material")
         self._set_scene_uniforms(model, view, projection, material, camera_position, light_direction, light_radiance, ambient_radiance)
