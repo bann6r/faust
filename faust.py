@@ -1,7 +1,7 @@
 """Public import shim for Faust game scripts.
 
 The intended game-facing style is:
-    from faust import engine
+    from faust import anura, engine
 """
 
 from importlib import import_module
