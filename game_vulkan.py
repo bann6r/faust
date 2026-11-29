@@ -6,7 +6,7 @@ from faust import anura
 
 
 GAME_CONFIG = {
-    "title": "Faust | Vulkan",
+    "title": "Faust | Anura Vulkan",
     "window_size": (1280, 720),
 }
 CLEAR_COLOR = (0.025, 0.03, 0.045, 1.0)
@@ -40,7 +40,7 @@ def run():
         print("Faust engine initialized")
         print("Anura renderer initialized")
         print("Vulkan device:", renderer.device_name)
-        print("Renderer: Vulkan 1.0 swapchain + graphics pipeline")
+        print("Anura: Vulkan 1.0 swapchain + graphics pipeline")
         print("Sample: indexed-free triangle (gl_VertexIndex)")
 
         while not glfw.window_should_close(window):
