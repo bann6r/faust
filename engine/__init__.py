@@ -1,7 +1,6 @@
-"""Faust engine API.
+"""Faust game-engine API.
 
-The established ModernGL scene renderer remains the default until the Vulkan
-backend reaches feature parity. VulkanRenderer is available explicitly.
+Rendering is provided by the separate Anura subsystem (``faust.anura``).
 """
 from importlib import import_module
 from pathlib import Path
@@ -22,7 +21,9 @@ _LAZY_EXPORTS = {
     "Scene": (".scene", "Scene"),
     "RenderObject": (".scene", "RenderObject"),
     "DirectionalLight": (".scene", "DirectionalLight"),
-    "Renderer": (".renderer", "Renderer"),
+    "Renderer": (".anura", "Renderer"),
+    "AnuraRenderer": (".anura", "Renderer"),
+    "VulkanRenderer": (".anura", "VulkanRenderer"),
     "VulkanRenderer": (".vulkan", "VulkanRenderer"),
     "GPUInfo": (".gpu", "GPUInfo"),
     "inspect_device_properties": (".gpu", "inspect_device_properties"),
