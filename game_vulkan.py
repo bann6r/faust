@@ -2,7 +2,7 @@
 
 import glfw
 
-from faust import engine
+from faust import anura
 
 
 GAME_CONFIG = {
@@ -36,8 +36,9 @@ def run():
     window = create_window()
     renderer = None
     try:
-        renderer = engine.VulkanRenderer(window, clear_color=CLEAR_COLOR)
-        print("Faust initialized")
+        renderer = anura.VulkanRenderer(window, clear_color=CLEAR_COLOR)
+        print("Faust engine initialized")
+        print("Anura renderer initialized")
         print("Vulkan device:", renderer.device_name)
         print("Renderer: Vulkan 1.0 swapchain + graphics pipeline")
         print("Sample: indexed-free triangle (gl_VertexIndex)")
