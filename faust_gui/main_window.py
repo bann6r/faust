@@ -1,10 +1,9 @@
 """Main Faust desktop window and sample-process controls."""
 
-from pathlib import Path
 import sys
 
 from PySide6.QtCore import QProcess, Qt
-from PySide6.QtGui import QFont
+from PySide6.QtGui import QFont, QTextCursor
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -200,7 +199,7 @@ class FaustWindow(QMainWindow):
 
     def _append_output(self, text: str) -> None:
         if text:
-            self.output.moveCursor(self.output.textCursor().MoveOperation.End)
+            self.output.moveCursor(QTextCursor.MoveOperation.End)
             self.output.insertPlainText(text)
             self.output.ensureCursorVisible()
 
