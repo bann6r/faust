@@ -1,29 +1,49 @@
-# Faust
+# faust
 
-Faust is a game engine. **Anura** is its rendering subsystem.
+faust is a ~~python-first~~ python game engine with **Anura**, its GPU accelerated rendering subsystem. ~~built on moderngl~~ PLANNING TO GO FULL VULKAN SHIT
 
-The project is under active development. Faust owns the game-facing engine API and application foundation; Anura owns rendering backends and GPU presentation.
+this rubbish application owns the window and OpenGL context for the currently working sample. Anura handles rendering; the Vulkan backend is being built alongside the OpenGL path, because apparently one graphics API wasn't enough.
 
-## Architecture
+## capabilities
 
-- `faust` — the game engine package and repository identity
-- `faust.anura` — the Anura rendering API
-- OpenGL 3.3 forward metallic/roughness rendering (GGX + Smith)
-- Vulkan 1.0 instance, device, swapchain, graphics pipeline, synchronization, and presentation
-- Mesh instances, materials, directional lighting, perspective cameras, FBX import, and optional EXR backgrounds
+- Anura OpenGL 3.3 forward metallic/roughness renderer (GGX + Smith)
+- mesh instances, materials, directional lighting, perspective cameras
+- FBX import through pyassimp
+- sRGB base-color texture sampling with mipmaps
+- optional equirectangular EXR background
+- headless CPU-side camera, material, scene, and capability tests
+- Vulkan instance, device, swapchain, render pass and graphics pipeline
+- Vulkan command buffers, synchronization and presentation
+- ~~one (1) procedural triangle. groundbreaking.~~ currently the Vulkan sample
+- a PySide6 desktop GUI, because apparently the terminal wasn't enough
 
-Import the engine and renderer separately:
+faust is inspired by Unreal's renderer, but faust is an engine foundation, not a full Unreal replacement.
 
-```python
-from faust import anura, engine
+## run the GUI
 
-scene = engine.Scene()
-renderer = anura.Renderer(context)
+```sh
+python gui.py
 ```
 
-The established OpenGL scene path is currently the feature-rich sample. The Vulkan backend is an early triangle-only prototype and has not yet reached feature parity.
+the GUI uses the bundled Onest variable font everywhere, including Qt dialogs and error/info popups. Material Symbols is used for ligature icons (`home` becomes an icon, you know the drill). dark mode is on by default.
 
-## Install
+## run the sample
+
+```sh
+python game.py
+```
+
+this runs the existing scene renderer and shows the FBX bottle with its texture and optional EXR skybox.
+
+to run the tiny Vulkan bring-up sample instead:
+
+```sh
+python game_vulkan.py
+```
+
+## install
+
+~~python 3.10+ is recommended~~ GO FULL PYTHON 3.12+
 
 ```sh
 python -m pip install -r requirements.txt
@@ -33,23 +53,7 @@ FBX import needs PyAssimp and the native Assimp library. See [docs/asset_importi
 
 Vulkan development additionally needs the Vulkan SDK and `glslc` on PATH.
 
-## Run
-
-Run the current scene sample:
-
-```sh
-python game.py
-```
-
-Run the Vulkan bring-up sample:
-
-```sh
-python game_vulkan.py
-```
-
-Press Escape to close either sample.
-
-## Test
+## test
 
 ```sh
 python -m pytest -q
@@ -57,8 +61,8 @@ python -m pytest -q
 
 CPU-side tests do not create a window or require a graphics driver.
 
-See [docs/anura-roadmap.md](docs/anura-roadmap.md) for the renderer roadmap.
+see [docs/anura-roadmap.md](docs/anura-roadmap.md) for the ~~boring technical details~~ sacred scrolls.
 
 ---
 
-Faust is a work in progress.
+faust IS IN WIP btw.
