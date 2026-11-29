@@ -10,7 +10,7 @@ import time
 import glfw
 import moderngl
 
-from faust import engine
+from faust import anura, engine
 
 
 GAME_CONFIG = {
@@ -90,7 +90,7 @@ def create_scene(context):
 
         # Allocate the renderer before per-mesh vertex arrays. Cleanup runs
         # in reverse order, so mesh VAOs are released before their shader program.
-        renderer = engine.Renderer(context, clear_color=GPU_CONFIG["clear_color"])
+        renderer = anura.Renderer(context, clear_color=GPU_CONFIG["clear_color"])
         allocated.append(renderer)
 
         mesh_data = engine.load_meshes(model_path)
@@ -151,7 +151,8 @@ def run():
         start_time = glfw.get_time()
         frame_interval = 1.0 / max(1, int(GPU_CONFIG["max_fps"]))
 
-        print("Faust initialized")
+        print("Faust engine initialized")
+        print("Anura renderer initialized")
         print("GPU:", gpu.renderer)
         print("OpenGL:", gpu.version)
         print("Model:", model_path)
