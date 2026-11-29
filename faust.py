@@ -7,5 +7,6 @@ The intended game-facing style is:
 from importlib import import_module
 
 engine = import_module("engine")
+anura = import_module("engine.anura")
 
-__all__ = ["engine"]
+__all__ = ["engine", "anura"]
