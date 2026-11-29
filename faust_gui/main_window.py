@@ -210,6 +210,12 @@ class FaustWindow(QMainWindow):
                 "Couldn't start sample",
                 process.errorString(),
             )
+            self.status.setText("●  Ready")
+            self.status.setStyleSheet("color: #9bd6ad;")
+            self.run_scene_button.setEnabled(True)
+            self.run_vulkan_button.setEnabled(True)
+            self._process = None
+            process.deleteLater()
 
     def _process_finished(
         self,
