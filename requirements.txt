@@ -7,3 +7,4 @@ Pillow
 pyassimp
 pytest
 setuptools
+PySide6
