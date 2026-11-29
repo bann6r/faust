@@ -38,13 +38,14 @@ SCENE_CONFIG = {
     "near_clip": 0.1,
     "far_clip": 100.0,
     "mesh": {
-        "path": "assets/boulder_01_4k.gltf",
-        "base_color_texture": "assets/textures/multi_cleaner_bottle_diff_4k.jpg",
+        "path": "assets/boulder_01_4k.glb",
+        # GLB material/texture extraction is not wired into Faust yet.
+        "base_color_texture": None,
         "material": {
-            "name": "boulder",
-            "base_color": (1.0, 1.0, 1.0),
+            "name": "Boulder",
+            "base_color": (0.72, 0.70, 0.66),
             "metallic": 0.0,
-            "roughness": 0.5,
+            "roughness": 0.9,
             "emissive": (0.0, 0.0, 0.0),
         },
         "rotation_speed": 0.35,
@@ -84,9 +85,12 @@ def create_scene(context):
         mesh_config = SCENE_CONFIG["mesh"]
         material = engine.Material(**mesh_config["material"])
         model_path = engine.find_project_asset(*Path(mesh_config["path"]).parts)
-        texture_path = engine.find_project_asset(
-            *Path(mesh_config["base_color_texture"]).parts
-        )
+
+        texture_path = None
+        if mesh_config.get("base_color_texture"):
+            texture_path = engine.find_project_asset(
+                *Path(mesh_config["base_color_texture"]).parts
+            )
 
         # Allocate the renderer before per-mesh vertex arrays. Cleanup runs
         # in reverse order, so mesh VAOs are released before their shader program.
@@ -97,8 +101,10 @@ def create_scene(context):
         meshes = [engine.Mesh(context, item) for item in mesh_data]
         allocated.extend(meshes)
 
-        base_color_texture = engine.load_color_texture(context, texture_path)
-        allocated.append(base_color_texture)
+        base_color_texture = None
+        if texture_path is not None:
+            base_color_texture = engine.load_color_texture(context, texture_path)
+            allocated.append(base_color_texture)
 
         light = engine.DirectionalLight(**SCENE_CONFIG["lighting"])
         scene = engine.Scene(light=light)
