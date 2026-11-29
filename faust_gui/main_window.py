@@ -53,8 +53,6 @@ class FaustWindow(QMainWindow):
         side_layout.addSpacing(24)
 
         self._nav_button(side_layout, "home", "Home", checked=True)
-        self._nav_button(side_layout, "view_in_ar", "Anura")
-        self._nav_button(side_layout, "terminal", "Output")
 
         side_layout.addStretch(1)
         version = QLabel("desktop interface · preview")
@@ -119,7 +117,7 @@ class FaustWindow(QMainWindow):
         output_header.addWidget(output_title)
         output_header.addStretch(1)
         clear_button = QPushButton("Clear")
-        clear_button.clicked.connect(self.output.clear)
+        clear_button.clicked.connect(lambda: self.output.clear())
         output_header.addWidget(clear_button)
         content_layout.addLayout(output_header)
 
@@ -155,6 +153,7 @@ class FaustWindow(QMainWindow):
         text = QLabel(label)
         row.addWidget(text)
         row.addStretch(1)
+        button.clicked.connect(lambda _checked=False, b=button: b.setChecked(True))
         layout.addWidget(button)
 
     def _start_sample(self, script_name: str) -> None:
