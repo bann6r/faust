@@ -38,7 +38,7 @@ SCENE_CONFIG = {
     "near_clip": 0.1,
     "far_clip": 100.0,
     "mesh": {
-        "path": "assets/multi_cleaner_bottle_4k.fbx",
+        "path": "assets/multi_cleaner_bottle_4k.glb",
         "base_color_texture": "assets/textures/multi_cleaner_bottle_diff_4k.jpg",
         "material": {
             "name": "CleanerBottle",
