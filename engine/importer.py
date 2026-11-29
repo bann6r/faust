@@ -1,13 +1,9 @@
-"""FBX/mesh import boundary. Assimp parses files; Faust owns the resulting data."""
+"""glTF/GLB mesh import boundary. Faust owns the resulting mesh data."""
 
-from contextlib import contextmanager
-import ctypes
-import ctypes.util
-import os
 from pathlib import Path
-from unittest.mock import patch
 
 import numpy as np
+import trimesh
 
 try:
     from .mesh import MeshData
@@ -15,186 +11,99 @@ except ImportError:  # Supports direct execution of engine/__init__.py.
     from mesh import MeshData
 
 
-# Keep the Windows DLL search-directory handle alive for the process lifetime.
-_ASSIMP_DLL_DIRECTORY_HANDLE = None
-_DEFAULT_ASSIMP_DLL = (
-    Path.home()
-    / "Downloads"
-    / "windows-x64-v6.0.6"
-    / "Release"
-    / "assimp-vc145-mt.dll"
-)
+def _scene_instances(scene):
+    """Yield (node name, geometry name, transform, geometry) for scene nodes."""
+    for node_name in scene.graph.nodes_geometry:
+        transform, geometry_name = scene.graph[node_name]
+        geometry = scene.geometry[geometry_name]
+        yield node_name, geometry_name, np.asarray(transform, dtype=np.float64), geometry
 
 
-def _find_assimp_dll():
-    """Resolve the native Assimp DLL without requiring a global PATH edit.
-
-    ASSIMP_LIBRARY_DIR may point either to the DLL itself or to its containing
-    directory. The user's local Windows installation is the default fallback.
-    """
-    configured = os.environ.get("ASSIMP_LIBRARY_DIR")
-    if configured:
-        configured_path = Path(configured).expanduser()
-        if configured_path.is_file():
-            candidate = configured_path
-        elif configured_path.is_dir():
-            candidates = sorted(configured_path.glob("assimp*.dll"))
-            candidate = candidates[0] if candidates else None
-        else:
-            candidate = None
-        if candidate is None or not candidate.is_file():
-            raise FileNotFoundError(
-                "ASSIMP_LIBRARY_DIR does not contain an Assimp DLL: "
-                f"{configured_path}"
-            )
-        return candidate.resolve()
-
-    if _DEFAULT_ASSIMP_DLL.is_file():
-        return _DEFAULT_ASSIMP_DLL.resolve()
-
-    candidates = sorted(_DEFAULT_ASSIMP_DLL.parent.glob("assimp*.dll"))
-    if candidates:
-        return candidates[0].resolve()
-    return None
-
-
-def _load_pyassimp():
-    """Load PyAssimp while directing its native-library lookup to our DLL."""
-    global _ASSIMP_DLL_DIRECTORY_HANDLE
-
-    if os.name != "nt":
-        try:
-            import pyassimp
-            from pyassimp import postprocess
-            return pyassimp, postprocess
-        except ImportError as exc:
-            raise ImportError(
-                "FBX import requires PyAssimp and the native Assimp library. "
-                "See docs/asset_importing.md."
-            ) from exc
-
-    try:
-        dll_path = _find_assimp_dll()
-    except FileNotFoundError as exc:
-        raise RuntimeError(str(exc)) from exc
-
-    if dll_path is None:
-        raise RuntimeError(
-            "Faust could not find the Assimp DLL. Expected "
-            f"{_DEFAULT_ASSIMP_DLL}, or set ASSIMP_LIBRARY_DIR to the DLL "
-            "file or its containing directory."
-        )
-
-    if _ASSIMP_DLL_DIRECTORY_HANDLE is None:
-        add_dll_directory = getattr(os, "add_dll_directory", None)
-        if add_dll_directory is not None:
-            _ASSIMP_DLL_DIRECTORY_HANDLE = add_dll_directory(str(dll_path.parent))
-
-    # PyAssimp versions differ: some call ctypes.CDLL directly, while others
-    # use ctypes.util.find_library. Redirect either lookup only while PyAssimp
-    # initializes, and restore the standard ctypes functions immediately.
-    original_cdll = ctypes.CDLL
-    original_find_library = ctypes.util.find_library
-
-    def assimp_cdll(name, *args, **kwargs):
-        try:
-            requested = os.fsdecode(name)
-        except (TypeError, ValueError):
-            requested = ""
-        if "assimp" in Path(requested).name.lower():
-            name = str(dll_path)
-        return original_cdll(name, *args, **kwargs)
-
-    def assimp_find_library(name):
-        if "assimp" in str(name).lower():
-            return str(dll_path)
-        return original_find_library(name)
-
-    try:
-        with patch.object(ctypes, "CDLL", assimp_cdll), patch.object(
-            ctypes.util, "find_library", assimp_find_library
-        ):
-            import pyassimp
-            from pyassimp import postprocess
-    except ImportError as exc:
-        raise ImportError(
-            "FBX import requires PyAssimp. Install the Python package with "
-            "python -m pip install pyassimp."
-        ) from exc
-    except OSError as exc:
-        raise RuntimeError(
-            f"Faust found {dll_path}, but Windows could not load it. "
-            "Check that the DLL matches this Python interpreter's "
-            "architecture and that its Visual C++ runtime dependencies "
-            f"are available. Original error: {exc}"
-        ) from exc
-
-    return pyassimp, postprocess
-
-
-@contextmanager
-def _open_scene(path):
-    pyassimp, postprocess = _load_pyassimp()
-
-    flags = (
-        postprocess.aiProcess_Triangulate
-        | postprocess.aiProcess_GenSmoothNormals
-        | postprocess.aiProcess_JoinIdenticalVertices
-        | postprocess.aiProcess_PreTransformVertices
-    )
-    with pyassimp.load(str(path), processing=flags) as scene:
-        yield scene
+def _transform_normals(normals, transform):
+    """Transform normals with the inverse-transpose of the node transform."""
+    normal_matrix = np.linalg.inv(transform[:3, :3]).T
+    transformed = np.asarray(normals, dtype=np.float64) @ normal_matrix.T
+    lengths = np.linalg.norm(transformed, axis=1, keepdims=True)
+    lengths[lengths == 0.0] = 1.0
+    return (transformed / lengths).astype(np.float32)
 
 
 def load_meshes(path) -> list[MeshData]:
-    """Import triangle meshes into Faust-owned position/normal/UV arrays.
+    """Load a GLB/glTF scene into Faust-owned triangle vertex arrays.
 
-    Each expanded vertex has eight float32 values: position(3), normal(3),
-    and UV0(2). Returned data outlives the Assimp scene.
+    Each expanded vertex contains eight float32 values: position(3), normal(3),
+    and UV0(2). Node transforms are baked into the returned positions and
+    normals, so callers can render each returned MeshData directly.
+
+    Faust currently accepts GLB/glTF here; convert FBX/OBJ sources to GLB
+    before loading them.
     """
     source = Path(path).expanduser().resolve()
     if not source.is_file():
         raise FileNotFoundError(f"Model file not found: {source}")
 
+    if source.suffix.lower() not in {".glb", ".gltf"}:
+        raise ValueError(
+            f"Unsupported model format: {source.suffix or '(no extension)'}. "
+            "Faust's mesh importer currently accepts .glb and .gltf files. "
+            "Convert this model to GLB first."
+        )
+
+    try:
+        scene = trimesh.load(source, file_type=source.suffix.lstrip(".").lower(),
+                             force="scene", process=False)
+    except Exception as exc:
+        raise ValueError(f"Could not import glTF model '{source}': {exc}") from exc
+
+    if not isinstance(scene, trimesh.Scene):
+        raise ValueError(f"Expected a glTF scene in: {source}")
+
     output = []
-    with _open_scene(source) as scene:
-        if not scene.meshes:
-            raise ValueError(f"No meshes found in model: {source}")
+    for index, (node_name, geometry_name, transform, geometry) in enumerate(
+        _scene_instances(scene)
+    ):
+        positions = np.asarray(geometry.vertices, dtype=np.float32)
+        faces = np.asarray(geometry.faces, dtype=np.int64)
 
-        for index, imported in enumerate(scene.meshes):
-            positions = np.asarray(imported.vertices, dtype=np.float32)
-            if positions.ndim != 2 or positions.shape[1] < 3 or not len(positions):
-                continue
-            positions = positions[:, :3]
+        if positions.ndim != 2 or positions.shape[1] != 3 or not len(positions):
+            continue
+        if faces.ndim != 2 or faces.shape[1] != 3 or not len(faces):
+            continue
+        if np.any(faces < 0) or np.any(faces >= len(positions)):
+            raise ValueError(f"Mesh '{node_name}' contains an invalid face index")
 
-            normals = np.asarray(imported.normals, dtype=np.float32)
-            if normals.shape != positions.shape or not np.isfinite(normals).all():
-                raise ValueError(f"Mesh {index} has missing or invalid normals")
+        # Apply the glTF node transform before handing geometry to the renderer.
+        homogeneous = np.column_stack(
+            (positions.astype(np.float64), np.ones(len(positions)))
+        )
+        world_positions = (homogeneous @ transform.T)[:, :3].astype(np.float32)
 
-            channels = getattr(imported, "texturecoords", None)
-            if channels is not None and len(channels):
-                channel = np.asarray(channels[0], dtype=np.float32)
-                uvs = channel[:, :2] if channel.ndim == 2 and len(channel) == len(positions) else np.zeros((len(positions), 2), dtype=np.float32)
-            else:
-                uvs = np.zeros((len(positions), 2), dtype=np.float32)
+        normals = np.asarray(geometry.vertex_normals, dtype=np.float32)
+        if normals.shape != positions.shape or not np.isfinite(normals).all():
+            raise ValueError(f"Mesh '{node_name}' has missing or invalid normals")
+        world_normals = _transform_normals(normals, transform)
 
-            faces = np.asarray(imported.faces, dtype=np.int64)
-            if not faces.size:
-                continue
-            faces = faces.reshape(-1, 3)
-            if np.any(faces < 0) or np.any(faces >= len(positions)):
-                raise ValueError(f"Mesh {index} contains an invalid face index")
+        visual = getattr(geometry, "visual", None)
+        uv_values = getattr(visual, "uv", None)
+        if uv_values is not None:
+            uv_values = np.asarray(uv_values, dtype=np.float32)
+        if uv_values is None or uv_values.shape != (len(positions), 2):
+            uvs = np.zeros((len(positions), 2), dtype=np.float32)
+        else:
+            uvs = uv_values
 
-            packed = np.concatenate((positions, normals, uvs), axis=1)
-            expanded = packed[faces.reshape(-1)]
-            if not np.isfinite(expanded).all():
-                raise ValueError(f"Mesh {index} contains non-finite vertex data")
+        packed = np.concatenate((world_positions, world_normals, uvs), axis=1)
+        expanded = packed[faces.reshape(-1)]
+        if not np.isfinite(expanded).all():
+            raise ValueError(f"Mesh '{node_name}' contains non-finite vertex data")
 
-            output.append(MeshData(
+        output.append(
+            MeshData(
                 vertices=np.ascontiguousarray(expanded, dtype=np.float32),
-                name=str(getattr(imported, "name", "") or f"mesh_{index}"),
-                material_index=int(getattr(imported, "materialindex", 0)),
-            ))
+                name=str(node_name or geometry_name or f"mesh_{index}"),
+                material_index=index,
+            )
+        )
 
     if not output:
         raise ValueError(f"No renderable triangle meshes found in: {source}")
