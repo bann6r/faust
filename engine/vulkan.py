@@ -366,7 +366,7 @@ class VulkanRenderer:
         compiler = shutil.which("glslc")
         if compiler is None:
             raise RuntimeError(
-                "Faust needs glslc to compile its GLSL shaders. Install the "
+                "Anura needs glslc to compile its GLSL shaders. Install the "
                 "Vulkan SDK (or shaderc tools) and make glslc available on PATH."
             )
         with tempfile.TemporaryDirectory(prefix="faust-shaders-") as directory:
