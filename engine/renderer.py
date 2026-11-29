@@ -1,4 +1,4 @@
-"""Scene-level forward renderer built on Faust's ModernGL PBR backend."""
+"""Anura scene renderer built on the ModernGL PBR backend."""
 
 import math
 
