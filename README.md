@@ -12,28 +12,35 @@ Solenopsis is a possible future optional plugin; it is not part of the core.
 
 ## Current development focus
 
-The first milestone is deliberately small: **Capra 0.1**, a box falling under gravity onto a horizontal ground plane.
+The first physics milestone is deliberately small: **Capra 0.1**, a box falling under gravity onto a horizontal ground plane.
 
-Capra currently implements:
-- Vector3 math
-- dynamic and static box rigid bodies
-- gravity and accumulated forces
-- semi-implicit Euler integration
-- box-versus-ground-plane collision response
-- restitution (bouncing)
-- substepping for more stable updates
+## Project creator
 
-Rotation, box-to-box collisions, friction, and articulated constraints are not implemented yet.
+Faust includes a PySide6 desktop project creator. It creates a project directory containing a `.faust` project descriptor and a starter `.fst` script:
 
-## Install
+```text
+MyGame/
+├── MyGame.faust
+├── scripts/
+│   └── main.fst
+├── assets/
+└── scenes/
+```
 
-Python 3.11 or newer is recommended.
+Install Faust in editable mode and launch the creator:
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install -e ".[dev]"
+faust-project-creator
 ```
+
+You can also launch it directly with `python -m faust.creator`.
+
+The `.faust` descriptor is JSON for the initial format version. It stores project metadata and the relative path to the entry script. `.fst` is the Faust scripting file extension.
+
+## Anura requirements
 
 Anura's window and Vulkan bootstrap additionally require GLFW, the Python Vulkan bindings, and a working system Vulkan loader/driver. On Arch Linux, install the Vulkan loader and tools with:
 
@@ -49,8 +56,6 @@ Install the appropriate Vulkan driver for your GPU separately.
 python examples/falling_box.py
 ```
 
-This example is intentionally a terminal simulation so Capra can be developed and tested independently of Anura.
-
 ## Run tests
 
 ```bash
@@ -63,16 +68,9 @@ pytest
 faust/
 ├── __init__.py
 ├── engine.py
+├── creator.py
 ├── anura/
-│   ├── __init__.py
-│   ├── window.py
-│   └── renderer.py
 └── capra/
-    ├── __init__.py
-    ├── vector.py
-    ├── body.py
-    ├── collision.py
-    └── world.py
 
 examples/
 └── falling_box.py
@@ -80,5 +78,3 @@ examples/
 tests/
 └── test_capra.py
 ```
-
-Anura currently provides a GLFW no-API window and a minimal Vulkan-instance bootstrap. Actual mesh buffers, graphics pipelines, materials, lighting, and drawing are future Anura milestones.
