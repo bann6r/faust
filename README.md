@@ -1,68 +1,84 @@
-# faust
+# Faust
 
-faust is a ~~python-first~~ python game engine with **Anura**, its GPU accelerated rendering subsystem. ~~built on moderngl~~ PLANNING TO GO FULL VULKAN SHIT
+Faust is a from-scratch 3D game-engine project written in Python.
 
-this rubbish application owns the window and OpenGL context for the currently working sample. Anura handles rendering; the Vulkan backend is being built alongside the OpenGL path, because apparently one graphics API wasn't enough.
+The project is split into three core parts:
 
-## capabilities
+- **Faust** — engine lifecycle and coordination.
+- **Anura** — graphics, mesh rendering, and the Vulkan-facing window/rendering layer.
+- **Capra** — the 3D physics simulation.
 
-- Anura OpenGL 3.3 forward metallic/roughness renderer (GGX + Smith)
-- mesh instances, materials, directional lighting, perspective cameras
-- GLB/glTF mesh import through Trimesh
-- sRGB base-color texture sampling with mipmaps
-- optional equirectangular EXR background
-- headless CPU-side camera, material, scene, and capability tests
-- Vulkan instance, device, swapchain, render pass and graphics pipeline
-- Vulkan command buffers, synchronization and presentation
-- ~~one (1) procedural triangle. groundbreaking.~~ currently the Vulkan sample
-- a PySide6 desktop GUI, because apparently the terminal wasn't enough
+Solenopsis is a possible future optional plugin; it is not part of the core.
 
-faust is inspired by Unreal's renderer, but faust is an engine foundation, not a full Unreal replacement.
+## Current development focus
 
-## run the GUI
+The first milestone is deliberately small: **Capra 0.1**, a box falling under gravity onto a horizontal ground plane.
 
-```sh
-python gui.py
+Capra currently implements:
+- Vector3 math
+- dynamic and static box rigid bodies
+- gravity and accumulated forces
+- semi-implicit Euler integration
+- box-versus-ground-plane collision response
+- restitution (bouncing)
+- substepping for more stable updates
+
+Rotation, box-to-box collisions, friction, and articulated constraints are not implemented yet.
+
+## Install
+
+Python 3.11 or newer is recommended.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -e ".[dev]"
 ```
 
-the GUI uses the bundled Onest variable font everywhere, including Qt dialogs and error/info popups. Material Symbols is used for ligature icons (`home` becomes an icon, you know the drill). dark mode is on by default.
+Anura's window and Vulkan bootstrap additionally require GLFW, the Python Vulkan bindings, and a working system Vulkan loader/driver. On Arch Linux, install the Vulkan loader and tools with:
 
-## run the sample
-
-```sh
-python game.py
+```bash
+sudo pacman -S vulkan-icd-loader vulkan-tools
 ```
 
-this runs the scene renderer with the boulder GLB and optional EXR skybox. GLB material textures are not wired into Faust materials yet, so the sample currently uses a simple stone-colored material.
+Install the appropriate Vulkan driver for your GPU separately.
 
-to run the tiny Vulkan bring-up sample instead:
+## Run the physics example
 
-```sh
-python game_vulkan.py
+```bash
+python examples/falling_box.py
 ```
 
-## install
+This example is intentionally a terminal simulation so Capra can be developed and tested independently of Anura.
 
-~~python 3.10+ is recommended~~ GO FULL PYTHON 3.12+
+## Run tests
 
-```sh
-python -m pip install -r requirements.txt
+```bash
+pytest
 ```
 
-GLB/glTF mesh import uses Trimesh. Convert other model formats to GLB before importing. See [docs/asset_importing.md](docs/asset_importing.md). EXR skyboxes need OpenEXR.
+## Package layout
 
-Vulkan development additionally needs the Vulkan SDK and `glslc` on PATH.
+```text
+faust/
+├── __init__.py
+├── engine.py
+├── anura/
+│   ├── __init__.py
+│   ├── window.py
+│   └── renderer.py
+└── capra/
+    ├── __init__.py
+    ├── vector.py
+    ├── body.py
+    ├── collision.py
+    └── world.py
 
-## test
+examples/
+└── falling_box.py
 
-```sh
-python -m pytest -q
+tests/
+└── test_capra.py
 ```
 
-CPU-side tests do not create a window or require a graphics driver.
-
-see [docs/anura-roadmap.md](docs/anura-roadmap.md) for the ~~boring technical details~~ sacred scrolls.
-
----
-
-faust IS IN WIP btw.
+Anura currently provides a GLFW no-API window and a minimal Vulkan-instance bootstrap. Actual mesh buffers, graphics pipelines, materials, lighting, and drawing are future Anura milestones.
