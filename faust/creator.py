@@ -82,7 +82,7 @@ class ProjectCreator(QMainWindow):
         form.addRow("Project name", self.name_input)
 
         location_row = QHBoxLayout()
-        self.location_input = QLineEdit(str(Path.home() / "Projects"))
+        self.location_input = QLineEdit(str(Path.home()))
         self.location_input.setPlaceholderText("Choose a parent folder")
         self.location_input.textChanged.connect(self.refresh_preview)
         browse = QPushButton("Browse…")
