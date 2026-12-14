@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from time import perf_counter, sleep
 
-from .anura import VulkanBackend, Window
+from .anura import CubeRenderer, VulkanBackend, Window
 from .config import EngineConfig
 
 
@@ -51,27 +51,22 @@ class Engine:
                 title=self.config.title,
             ) as window:
                 print(f"[Faust] Window created (GLFW visible: {window.visible}).")
-                with VulkanBackend(window, application_name=self.config.title) as renderer:
+                with VulkanBackend(window, application_name=self.config.title) as backend:
                     print("[Faust] Vulkan surface and swapchain initialized.")
-                    print("[Faust] Presenting the first frame.")
-                    print("[Faust] Runtime started. Close the Faust window to exit.")
-                    self._run_loop(window, renderer)
+                    with CubeRenderer(backend) as renderer:
+                        print("[Faust] Cube pipeline initialized.")
+                        print("[Faust] Runtime started. Close the Faust window to exit.")
+                        self._run_loop(window, renderer)
         finally:
             self._running = False
 
-    def _run_loop(self, window: Window, renderer: VulkanBackend) -> None:
+    def _run_loop(self, window: Window, renderer: CubeRenderer) -> None:
         previous_frame = perf_counter()
-
         while not window.should_close():
             window.poll_events()
-
             current_frame = perf_counter()
             delta_time = current_frame - previous_frame
             previous_frame = current_frame
-
             self.update(delta_time)
-            renderer.render_frame()
-
-            # This first milestone has no scene workload yet. Keep CPU usage
-            # modest while presenting the same clear color every frame.
+            renderer.render_frame(self._elapsed_time)
             sleep(1.0 / 120.0)
