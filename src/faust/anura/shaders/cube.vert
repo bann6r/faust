@@ -60,8 +60,8 @@ void main() {
     const float nearPlane = 0.1;
     const float farPlane = 100.0;
     const float focalLength = 2.1445069; // 1 / tan(25 degrees)
-    float clipZ = (farPlane / (nearPlane - farPlane)) * depth
-                + (farPlane * nearPlane / (nearPlane - farPlane));
+    float clipZ = (farPlane / (farPlane - nearPlane)) * depth
+                - (farPlane * nearPlane / (farPlane - nearPlane));
 
     gl_Position = vec4(
         p.x * focalLength / pushData.aspect,
