@@ -53,7 +53,11 @@ class Engine:
                 title=self.config.title,
             ) as window:
                 print(f"[Faust] Window created (GLFW visible: {window.visible}).")
-                with VulkanBackend(window, application_name=self.config.title) as backend:
+                with VulkanBackend(
+                    window,
+                    application_name=self.config.title,
+                    debug=self.config.debug,
+                ) as backend:
                     print("[Faust] Vulkan surface and swapchain initialized.")
                     with CubeRenderer(backend, self.camera) as renderer:
                         print("[Faust] Cube and ground-plane pipeline initialized.")
