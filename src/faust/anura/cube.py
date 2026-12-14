@@ -509,7 +509,7 @@ class CubeRenderer:
             self.pipeline_layout,
             vk.VK_SHADER_STAGE_VERTEX_BIT,
             0,
-            32,
+            48,
             push_data,
         )
 
