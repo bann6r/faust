@@ -488,7 +488,7 @@ class CubeRenderer:
         aspect = float(self.extent.width) / float(self.extent.height)
         camera_x, camera_y, camera_z = self.camera.position
         push_data = vk.ffi.new(
-            "float[8]",
+            "float[12]",
             [
                 camera_x,
                 camera_y,
