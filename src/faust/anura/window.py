@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import ctypes
+from typing import Any
+
 
 class Window:
     """Owns a GLFW window configured for Vulkan (no OpenGL context)."""
@@ -41,9 +44,6 @@ class Window:
             self.close()
             raise RuntimeError("GLFW could not create the Faust window.")
 
-        # Explicitly request that the desktop compositor show the window.
-        # GLFW normally creates visible windows by default, but making this
-        # explicit also makes the startup path easier to diagnose.
         glfw.show_window(self.handle)
         glfw.focus_window(self.handle)
         glfw.poll_events()
@@ -54,6 +54,14 @@ class Window:
         if self.handle is None:
             return False
         return bool(self._glfw.get_window_attrib(self.handle, self._glfw.VISIBLE))
+
+    @property
+    def framebuffer_size(self) -> tuple[int, int]:
+        """Return the framebuffer size in pixels."""
+        if self.handle is None:
+            return 0, 0
+        width, height = self._glfw.get_framebuffer_size(self.handle)
+        return int(width), int(height)
 
     def poll_events(self) -> None:
         """Process pending window-system events."""
@@ -77,6 +85,49 @@ class Window:
                 "Check the Vulkan loader, GPU driver, and display backend."
             )
         return list(extensions)
+
+    def create_vulkan_surface(self, instance: Any, vk: Any) -> Any:
+        """Create a VkSurfaceKHR using GLFW's native C API.
+
+        pyGLFW currently does not expose glfwCreateWindowSurface as a Python
+        wrapper, so Anura calls the exported GLFW function through ctypes.
+        The Vulkan handle itself is allocated with the Vulkan binding's CFFI.
+        """
+        if self.handle is None:
+            raise RuntimeError("Cannot create a Vulkan surface without a window.")
+
+        library = getattr(self._glfw, "_glfw", None)
+        create_surface = getattr(library, "glfwCreateWindowSurface", None)
+        if create_surface is None:
+            raise RuntimeError(
+                "The loaded GLFW library does not export glfwCreateWindowSurface. "
+                "Install a GLFW build with Vulkan support."
+            )
+
+        surface_pointer = vk.ffi.new("VkSurfaceKHR *")
+        instance_address = int(vk.ffi.cast("uintptr_t", instance))
+        surface_address = int(vk.ffi.cast("uintptr_t", surface_pointer))
+
+        create_surface.argtypes = [
+            ctypes.c_void_p,
+            ctypes.c_void_p,
+            ctypes.c_void_p,
+            ctypes.c_void_p,
+        ]
+        create_surface.restype = ctypes.c_int
+
+        result = create_surface(
+            ctypes.c_void_p(instance_address),
+            ctypes.cast(self.handle, ctypes.c_void_p),
+            None,
+            ctypes.c_void_p(surface_address),
+        )
+        if result != vk.VK_SUCCESS:
+            raise RuntimeError(
+                f"GLFW could not create the Vulkan window surface (VkResult {result})."
+            )
+
+        return surface_pointer[0]
 
     def close(self) -> None:
         """Destroy the native window and release GLFW."""
