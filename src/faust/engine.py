@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from time import perf_counter
+from time import perf_counter, sleep
 
 from .anura import VulkanBackend, Window
 from .config import EngineConfig
@@ -52,12 +52,16 @@ class Engine:
 
         self._running = True
         try:
+            print("[Faust] Creating window...")
             with Window(
                 width=self.config.window_width,
                 height=self.config.window_height,
                 title=self.config.title,
             ) as window:
+                print(f"[Faust] Window created (GLFW visible: {window.visible}).")
                 with VulkanBackend(window, application_name=self.config.title):
+                    print("[Faust] Vulkan instance initialized.")
+                    print("[Faust] Runtime started. Close the Faust window to exit.")
                     self._run_loop(window)
         finally:
             self._running = False
@@ -73,3 +77,6 @@ class Engine:
             previous_frame = current_frame
 
             self.update(delta_time)
+
+            # There is no render workload yet, so avoid busy-spinning at full CPU.
+            sleep(1.0 / 120.0)
