@@ -1,7 +1,7 @@
 # Faust Project System — Design Draft
 
 **Status:** Proposal / not implemented  
-**Scope:** Project creation, opening, levels, models, scripts, and 3D asset importing.
+**Scope:** Project creation, opening, levels, models, Fauscript scripts, and 3D asset importing.
 
 This document records the current direction for Faust's project workflow. It is a design draft, not a claim that these systems already exist.
 
@@ -12,6 +12,7 @@ This document records the current direction for Faust's project workflow. It is 
 - Projects are editable folders, not opaque archives.
 - The editor workflow may take inspiration from Godot's project manager and Roblox Studio's Explorer / object hierarchy.
 - **A 3D file must not automatically become one flattened mesh.** Preserve separable content whenever the source format and importer expose it.
+- Faust's custom programming language is **Fauscript**. Its external source files use the `.fsc` extension.
 
 ## 2. Project layout
 
@@ -22,9 +23,9 @@ MyGame/
 ├── project.fstproj
 ├── levels/
 │   ├── MainMenu/
-│   │   └── MainMenu.fstlevel
+│   │   └── MainMenu.fstlvl
 │   └── World/
-│       └── World.fstlevel
+│       └── World.fstlvl
 ├── assets/
 │   ├── models/
 │   ├── textures/
@@ -80,7 +81,7 @@ Opening a project should validate the descriptor, determine the project root, in
 
 Faust's editable/playable environment unit is called a **Level**. Do not call these scenes in the user-facing editor or project format.
 
-Proposed extension: `.fstlevel`.
+The level file extension is **`.fstlvl`**.
 
 A level stores a hierarchy of objects and references to resources. It should support nested objects and models, transforms, properties, and script attachments. A level may reference reusable models rather than copying their source data into every level.
 
@@ -97,17 +98,19 @@ A model should be saveable independently and reusable in multiple levels. Its hi
 
 Proposed model extension: `.fstmodel`. This is a proposal, not a finalized serialization format.
 
-## 7. Scripts: attached or external
+## 7. Fauscript and script attachments
 
-Scripts should not be forced into one global `scripts/` directory.
+Faust's custom programming language is named **Fauscript**. External Fauscript source files use the **`.fsc`** extension.
 
-A script may be:
+Scripts should not be forced into one global `scripts/` directory. A Fauscript script may be:
 - attached to an object;
 - attached to a model;
 - attached to a level; or
-- stored as a separate script file and referenced by one of those owners.
+- stored as a separate `.fsc` file and referenced by one of those owners.
 
-This supports both embedded script data and external files. The editor should make script ownership visible in the hierarchy / inspector. The exact scripting language and file extension remain separate design decisions.
+The editor should make script ownership visible in the hierarchy / inspector. A script may be stored externally as a `.fsc` file or embedded as script source within a model/level file when appropriate. Embedded source is still Fauscript; `.fsc` is the external source-file extension.
+
+The language syntax, runtime, module/import system, and exact serialization of embedded scripts remain separate design decisions.
 
 ## 8. 3D asset importing: preserve separable content
 
@@ -133,7 +136,7 @@ The importer should distinguish the source asset from the imported representatio
 
 ## 9. Editor implications
 
-The editor should expose the level hierarchy in an Explorer-like panel. Users should be able to expand models, inspect individual objects, see attached scripts, and select individual imported meshes when the source format supports that separation.
+The editor should expose the level hierarchy in an Explorer-like panel. Users should be able to expand models, inspect individual objects, see attached Fauscript scripts, and select individual imported meshes when the source format supports that separation.
 
 Selecting an object should show its properties and transform in the Inspector. Selecting a mesh-bearing object should expose its mesh and material references without hiding the rest of the model hierarchy.
 
@@ -143,9 +146,9 @@ Keep these responsibilities separate:
 
 - **Project Manager:** create, import, open, recent-project list.
 - **Project System:** descriptor parsing, schema validation, project root, settings, path resolution.
-- **Level System:** load/save level hierarchy.
+- **Level System:** load/save `.fstlvl` level hierarchy.
 - **Object / Model System:** hierarchy, reusable model instances, ownership.
-- **Script Attachment System:** embedded and external script references.
+- **Fauscript System:** language source files, script attachments, and eventual runtime.
 - **Asset Importers:** parse supported formats and preserve separable source content.
 - **Asset Database / Cache:** track imported resources and generated cache data.
 
@@ -156,10 +159,11 @@ Anura remains the rendering subsystem. It consumes mesh, material, and other res
 These should be settled before the file formats and user interface are treated as stable:
 
 - Should the project manager always appear at launch, or only when no project is already selected?
-- Should level and model files use JSON, a binary format, or a versioned hybrid?
+- Should `.fstlvl` and model files use JSON, a binary format, or a versioned hybrid?
 - Which 3D formats are in the first importer milestone?
-- How should embedded script data be serialized, and how should external script references be resolved?
-- Should importing create editable native model/level data immediately, or keep a source-file link plus generated imported resources?
+- How should embedded Fauscript source be serialized, and how should external `.fsc` references be resolved?
+- Should importing create editable native model data immediately, or keep a source-file link plus generated imported resources?
+- What syntax, runtime, and module system should Fauscript use?
 
 ## 12. First useful milestone
 
@@ -167,9 +171,10 @@ A minimal vertical slice should prove the workflow end-to-end:
 
 1. Create a project and write `project.fstproj`.
 2. Close Faust and reopen that project.
-3. Create and save a level.
-4. Import a multi-part 3D asset and inspect its hierarchy.
-5. Select an individual imported mesh/object in the hierarchy.
-6. Save, close, and reopen the level without losing hierarchy or references.
+3. Create and save a level as `.fstlvl`.
+4. Attach a Fauscript script or reference an external `.fsc` file.
+5. Import a multi-part 3D asset and inspect its hierarchy.
+6. Select an individual imported mesh/object in the hierarchy.
+7. Save, close, and reopen the level without losing hierarchy or references.
 
 Only after this workflow is reliable should the project system be considered ready for broader editor features.
