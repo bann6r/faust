@@ -27,7 +27,7 @@ faust = "faust.__main__:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-faust = ["py.typed"]
+faust = ["py.typed", "anura/shaders/*.vert", "anura/shaders/*.frag"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
