@@ -9,11 +9,7 @@ from .config import EngineConfig
 
 
 class Engine:
-    """Coordinates the runtime and delegates graphics setup to Anura.
-
-    The current runtime checkpoint opens a window and initializes Vulkan.
-    Rendering and game systems are added in later milestones.
-    """
+    """Coordinates the runtime and delegates graphics setup to Anura."""
 
     def __init__(self, config: EngineConfig | None = None) -> None:
         self.config = config if config is not None else EngineConfig()
@@ -37,11 +33,7 @@ class Engine:
         return self._frame_count
 
     def update(self, delta_time: float) -> None:
-        """Advance engine systems by one frame.
-
-        This is the extension point for input, scene, and game-system updates.
-        Those systems are intentionally not part of the initial bootstrap.
-        """
+        """Advance engine systems by one frame."""
         self._elapsed_time += delta_time
         self._frame_count += 1
 
@@ -59,14 +51,15 @@ class Engine:
                 title=self.config.title,
             ) as window:
                 print(f"[Faust] Window created (GLFW visible: {window.visible}).")
-                with VulkanBackend(window, application_name=self.config.title):
-                    print("[Faust] Vulkan instance initialized.")
+                with VulkanBackend(window, application_name=self.config.title) as renderer:
+                    print("[Faust] Vulkan surface and swapchain initialized.")
+                    print("[Faust] Presenting the first frame.")
                     print("[Faust] Runtime started. Close the Faust window to exit.")
-                    self._run_loop(window)
+                    self._run_loop(window, renderer)
         finally:
             self._running = False
 
-    def _run_loop(self, window: Window) -> None:
+    def _run_loop(self, window: Window, renderer: VulkanBackend) -> None:
         previous_frame = perf_counter()
 
         while not window.should_close():
@@ -77,6 +70,8 @@ class Engine:
             previous_frame = current_frame
 
             self.update(delta_time)
+            renderer.render_frame()
 
-            # There is no render workload yet, so avoid busy-spinning at full CPU.
+            # This first milestone has no scene workload yet. Keep CPU usage
+            # modest while presenting the same clear color every frame.
             sleep(1.0 / 120.0)
