@@ -113,7 +113,8 @@ class VulkanBackend:
                 )
 
             enabled_layers.append(_VALIDATION_LAYER)
-            extensions.append("VK_EXT_debug_utils")
+            if "VK_EXT_debug_utils" not in extensions:
+                extensions.append("VK_EXT_debug_utils")
             self._debug_callback = self._on_debug_message
             debug_create_info = vk.VkDebugUtilsMessengerCreateInfoEXT(
                 sType=vk.VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT,
