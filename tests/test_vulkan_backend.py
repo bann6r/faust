@@ -28,7 +28,7 @@ class FakeVulkan:
         self.extension_names = (
             extension_names
             if extension_names is not None
-            else [b"VK_EXT_debug_utils\\0"]
+            else [b"VK_EXT_debug_utils\0"]
         )
         self.instance_create_info = None
         self.debug_messenger_create_info = None
@@ -115,7 +115,7 @@ def make_backend(
 def test_debug_mode_enables_validation_and_debug_utils() -> None:
     backend, vk = make_backend(
         debug=True,
-        layer_names=[b"VK_LAYER_KHRONOS_validation\\0"],
+        layer_names=[b"VK_LAYER_KHRONOS_validation\0"],
     )
 
     backend._create_instance("Faust")
@@ -154,7 +154,7 @@ def test_debug_mode_explains_when_validation_layer_is_missing() -> None:
 def test_debug_mode_explains_when_debug_utils_extension_is_missing() -> None:
     backend, vk = make_backend(
         debug=True,
-        layer_names=[b"VK_LAYER_KHRONOS_validation\\0"],
+        layer_names=[b"VK_LAYER_KHRONOS_validation\0"],
         extension_names=[],
     )
 
@@ -181,7 +181,7 @@ def test_debug_callback_writes_severity_prefixed_message(
 def test_close_destroys_debug_messenger_before_instance() -> None:
     backend, vk = make_backend(
         debug=True,
-        layer_names=[b"VK_LAYER_KHRONOS_validation\\0"],
+        layer_names=[b"VK_LAYER_KHRONOS_validation\0"],
     )
     backend._create_instance("Faust")
 
