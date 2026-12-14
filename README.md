@@ -6,7 +6,14 @@ Anura is Faust's renderer subsystem. It owns the window and graphics backend so 
 
 ## Current checkpoint
 
-The runtime creates a GLFW window, creates a Vulkan window surface, selects a graphics/presentation device, builds a swapchain, and draws a rotating six-colour cube. The cube uses a Vulkan graphics pipeline, a depth attachment, and GLSL shaders compiled to SPIR-V.
+The runtime creates a GLFW window, initializes Vulkan presentation, and renders a rotating six-colour cube above a 20 x 20 ground plane. Anura uses a perspective camera with keyboard movement and right-mouse look. The scene uses a Vulkan graphics pipeline, depth testing, and GLSL shaders compiled to SPIR-V.
+
+## Camera controls
+
+- **W/A/S/D:** move around the scene
+- **Space / Left Shift:** move up and down
+- **Hold Right Mouse Button + move mouse:** look around
+
 
 ## Requirements
 
@@ -59,8 +66,8 @@ pytest
 ## Next build steps
 
 1. Add proper resize and swapchain recreation.
-2. Add mesh assets and vertex/index buffer abstractions.
-3. Add camera controls and scene transforms.
+2. Add reusable mesh and vertex/index buffer abstractions.
+3. Add scene objects, transforms, and basic lighting/materials.
 4. Build the simple Pong test game.
 5. Grow the PySide6 editor around the runtime.
 

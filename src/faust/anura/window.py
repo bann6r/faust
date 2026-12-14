@@ -25,6 +25,7 @@ class Window:
 
         self._glfw = glfw
         self._initialized = False
+        self._cursor_captured = False
         self.handle = None
 
         if width <= 0 or height <= 0:
@@ -72,6 +73,46 @@ class Window:
         if self.handle is None:
             return True
         return bool(self._glfw.window_should_close(self.handle))
+
+    def key_down(self, key: str) -> bool:
+        """Return whether a named GLFW keyboard key is currently pressed."""
+        if self.handle is None:
+            return False
+        key_code = getattr(self._glfw, f"KEY_{key.strip().upper()}", None)
+        if key_code is None:
+            raise ValueError(f"Unknown GLFW key name: {key!r}")
+        return self._glfw.get_key(self.handle, key_code) == self._glfw.PRESS
+
+    def mouse_button_down(self, button: str) -> bool:
+        """Return whether a named mouse button is currently pressed."""
+        if self.handle is None:
+            return False
+        button_codes = {
+            "left": self._glfw.MOUSE_BUTTON_LEFT,
+            "right": self._glfw.MOUSE_BUTTON_RIGHT,
+            "middle": self._glfw.MOUSE_BUTTON_MIDDLE,
+        }
+        try:
+            button_code = button_codes[button.strip().lower()]
+        except KeyError as error:
+            raise ValueError(f"Unknown mouse button name: {button!r}") from error
+        return self._glfw.get_mouse_button(self.handle, button_code) == self._glfw.PRESS
+
+    @property
+    def cursor_position(self) -> tuple[float, float]:
+        """Return the cursor position in window coordinates."""
+        if self.handle is None:
+            return 0.0, 0.0
+        x, y = self._glfw.get_cursor_pos(self.handle)
+        return float(x), float(y)
+
+    def set_cursor_captured(self, captured: bool) -> None:
+        """Capture the cursor for relative mouse-look input."""
+        if self.handle is None or captured == self._cursor_captured:
+            return
+        mode = self._glfw.CURSOR_DISABLED if captured else self._glfw.CURSOR_NORMAL
+        self._glfw.set_input_mode(self.handle, self._glfw.CURSOR, mode)
+        self._cursor_captured = captured
 
     def required_vulkan_extensions(self) -> list[str]:
         """Return the instance extensions GLFW requires for window presentation."""

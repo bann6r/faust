@@ -1,13 +1,16 @@
 #version 450
 
-layout(push_constant) uniform CubePushConstants {
-    float time;
-    float aspect;
-} pushData;
+layout(push_constant) uniform ScenePushConstants {
+    vec4 cameraPositionYaw;
+    vec4 cameraPitchAspectTime;
+} scene;
 
 layout(location = 0) out vec3 faceColor;
+layout(location = 1) out vec3 worldPosition;
+layout(location = 2) flat out int isGround;
 
-const vec3 positions[36] = vec3[](
+const vec3 positions[42] = vec3[](
+    // Cube: six faces, two triangles per face.
     // Front (+Z)
     vec3(-1.0, -1.0,  1.0), vec3( 1.0, -1.0,  1.0), vec3( 1.0,  1.0,  1.0),
     vec3(-1.0, -1.0,  1.0), vec3( 1.0,  1.0,  1.0), vec3(-1.0,  1.0,  1.0),
@@ -25,7 +28,11 @@ const vec3 positions[36] = vec3[](
     vec3(-1.0,  1.0,  1.0), vec3( 1.0,  1.0, -1.0), vec3(-1.0,  1.0, -1.0),
     // Bottom (-Y)
     vec3(-1.0, -1.0, -1.0), vec3( 1.0, -1.0, -1.0), vec3( 1.0, -1.0,  1.0),
-    vec3(-1.0, -1.0, -1.0), vec3( 1.0, -1.0,  1.0), vec3(-1.0, -1.0,  1.0)
+    vec3(-1.0, -1.0, -1.0), vec3( 1.0, -1.0,  1.0), vec3(-1.0, -1.0,  1.0),
+
+    // Ground plane: a 20 x 20 quad on the XZ plane at Y = 0.
+    vec3(-10.0, 0.0, -10.0), vec3( 10.0, 0.0, -10.0), vec3( 10.0, 0.0,  10.0),
+    vec3(-10.0, 0.0, -10.0), vec3( 10.0, 0.0,  10.0), vec3(-10.0, 0.0,  10.0)
 );
 
 const vec3 colors[6] = vec3[](
@@ -38,36 +45,54 @@ const vec3 colors[6] = vec3[](
 );
 
 void main() {
-    float angleY = pushData.time * 0.65;
-    float angleX = pushData.time * 0.38;
+    int vertexIndex = gl_VertexIndex;
+    vec3 world = positions[vertexIndex];
 
-    float cy = cos(angleY);
-    float sy = sin(angleY);
-    float cx = cos(angleX);
-    float sx = sin(angleX);
+    if (vertexIndex < 36) {
+        // Spin around world Y so the cube keeps resting on the plane.
+        float angle = scene.cameraPitchAspectTime.z * 0.55;
+        float c = cos(angle);
+        float s = sin(angle);
+        world = vec3(c * world.x + s * world.z, world.y + 1.0,
+                     -s * world.x + c * world.z);
+        faceColor = colors[vertexIndex / 6];
+        isGround = 0;
+    } else {
+        faceColor = vec3(0.14, 0.19, 0.22);
+        isGround = 1;
+    }
 
-    vec3 p = positions[gl_VertexIndex];
+    worldPosition = world;
 
-    // Rotate around X, then Y.
-    p = vec3(p.x, cx * p.y - sx * p.z, sx * p.y + cx * p.z);
-    p = vec3(cy * p.x + sy * p.z, p.y, -sy * p.x + cy * p.z);
+    float yaw = scene.cameraPositionYaw.w;
+    float pitch = scene.cameraPitchAspectTime.x;
+    float aspect = scene.cameraPitchAspectTime.y;
+    vec3 cameraPosition = scene.cameraPositionYaw.xyz;
 
-    // A fixed camera looking down -Z.
-    p.z -= 4.2;
-    float depth = -p.z;
+    vec3 forward = normalize(vec3(
+        cos(pitch) * cos(yaw),
+        sin(pitch),
+        cos(pitch) * sin(yaw)
+    ));
+    vec3 right = normalize(cross(forward, vec3(0.0, 1.0, 0.0)));
+    vec3 up = cross(right, forward);
 
-    // Vulkan clip-space depth is 0..1. The Y term is inverted for Vulkan.
+    vec3 relative = world - cameraPosition;
+    float viewX = dot(relative, right);
+    float viewY = dot(relative, up);
+    float depth = -dot(relative, forward);
+
     const float nearPlane = 0.1;
     const float farPlane = 100.0;
-    const float focalLength = 2.1445069; // 1 / tan(25 degrees)
+    const float focalLength = 1.7320508; // 1 / tan(60 degrees / 2)
     float clipZ = (farPlane / (farPlane - nearPlane)) * depth
                 - (farPlane * nearPlane / (farPlane - nearPlane));
 
+    // Vulkan's clip-space Y axis is inverted relative to the usual camera view.
     gl_Position = vec4(
-        p.x * focalLength / pushData.aspect,
-        -p.y * focalLength,
+        viewX * focalLength / aspect,
+        -viewY * focalLength,
         clipZ,
         depth
     );
-    faceColor = colors[gl_VertexIndex / 6];
 }

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from time import perf_counter, sleep
 
-from .anura import CubeRenderer, VulkanBackend, Window
+from .anura import Camera, CameraController, CubeRenderer, VulkanBackend, Window
 from .config import EngineConfig
 
 
@@ -16,6 +16,8 @@ class Engine:
         self._running = False
         self._elapsed_time = 0.0
         self._frame_count = 0
+        self.camera = Camera()
+        self.camera_controller = CameraController()
 
     @property
     def running(self) -> bool:
@@ -53,8 +55,12 @@ class Engine:
                 print(f"[Faust] Window created (GLFW visible: {window.visible}).")
                 with VulkanBackend(window, application_name=self.config.title) as backend:
                     print("[Faust] Vulkan surface and swapchain initialized.")
-                    with CubeRenderer(backend) as renderer:
-                        print("[Faust] Cube pipeline initialized.")
+                    with CubeRenderer(backend, self.camera) as renderer:
+                        print("[Faust] Cube and ground-plane pipeline initialized.")
+                        print(
+                            "[Faust] Controls: WASD move, Space/Left Shift rise and fall, "
+                            "hold Right Mouse and move to look around."
+                        )
                         print("[Faust] Runtime started. Close the Faust window to exit.")
                         self._run_loop(window, renderer)
         finally:
@@ -68,5 +74,6 @@ class Engine:
             delta_time = current_frame - previous_frame
             previous_frame = current_frame
             self.update(delta_time)
+            self.camera_controller.update(window, self.camera, delta_time)
             renderer.render_frame(self._elapsed_time)
             sleep(1.0 / 120.0)

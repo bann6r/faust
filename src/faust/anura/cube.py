@@ -1,4 +1,4 @@
-"""A small, rotating, six-colour cube renderer for Anura."""
+"""A small cube-and-ground scene renderer for Anura."""
 
 from __future__ import annotations
 
@@ -6,7 +6,10 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
+from math import radians
 from typing import Any
+
+from .camera import Camera
 
 
 class CubeRenderer:
@@ -17,11 +20,12 @@ class CubeRenderer:
     push constants, and presentation instead of buffer management.
     """
 
-    def __init__(self, backend: Any) -> None:
+    def __init__(self, backend: Any, camera: Camera | None = None) -> None:
         self.backend = backend
         self.vk = backend._vk
         self.device = backend.device
         self.extent = backend.extent
+        self.camera = camera if camera is not None else Camera()
 
         self.image_views: list[Any] = []
         self.depth_image = None
@@ -297,7 +301,7 @@ class CubeRenderer:
             push_range = vk.VkPushConstantRange(
                 stageFlags=vk.VK_SHADER_STAGE_VERTEX_BIT,
                 offset=0,
-                size=8,
+                size=32,
             )
             layout_info = vk.VkPipelineLayoutCreateInfo(
                 sType=vk.VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
@@ -433,7 +437,7 @@ class CubeRenderer:
                 vk.vkDestroyShaderModule(self.device, fragment_module, None)
 
     def render_frame(self, elapsed_time: float) -> None:
-        """Draw the rotating cube and present the acquired swapchain image."""
+        """Draw the cube and ground plane from the active camera, then present."""
         vk = self.vk
         image_index = self.backend._acquire_next_image(
             self.device,
@@ -482,16 +486,33 @@ class CubeRenderer:
         )
 
         aspect = float(self.extent.width) / float(self.extent.height)
-        push_data = vk.ffi.new("float[2]", [float(elapsed_time), aspect])
+        camera_x, camera_y, camera_z = self.camera.position
+        push_data = vk.ffi.new(
+            "float[8]",
+            [
+                camera_x,
+                camera_y,
+                camera_z,
+                radians(self.camera.yaw_degrees),
+                radians(self.camera.pitch_degrees),
+                aspect,
+                float(elapsed_time),
+                0.0,
+            ],
+        )
         vk.vkCmdPushConstants(
             command,
             self.pipeline_layout,
             vk.VK_SHADER_STAGE_VERTEX_BIT,
             0,
-            8,
+            32,
             push_data,
         )
+
+        # The vertex shader provides the cube (0..35) and the plane (36..41).
         vk.vkCmdDraw(command, 36, 1, 0, 0)
+        vk.vkCmdDraw(command, 6, 1, 36, 0)
+
         vk.vkCmdEndRenderPass(command)
         vk.vkEndCommandBuffer(command)
 
