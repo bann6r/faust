@@ -34,11 +34,26 @@ class Window:
 
         self._initialized = True
         glfw.window_hint(glfw.CLIENT_API, glfw.NO_API)
+        glfw.window_hint(glfw.VISIBLE, glfw.TRUE)
         self.handle = glfw.create_window(width, height, title, None, None)
 
         if not self.handle:
             self.close()
             raise RuntimeError("GLFW could not create the Faust window.")
+
+        # Explicitly request that the desktop compositor show the window.
+        # GLFW normally creates visible windows by default, but making this
+        # explicit also makes the startup path easier to diagnose.
+        glfw.show_window(self.handle)
+        glfw.focus_window(self.handle)
+        glfw.poll_events()
+
+    @property
+    def visible(self) -> bool:
+        """Whether GLFW currently considers the window visible."""
+        if self.handle is None:
+            return False
+        return bool(self._glfw.get_window_attrib(self.handle, self._glfw.VISIBLE))
 
     def poll_events(self) -> None:
         """Process pending window-system events."""
