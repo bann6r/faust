@@ -178,3 +178,5 @@ A minimal vertical slice should prove the workflow end-to-end:
 7. Save, close, and reopen the level without losing hierarchy or references.
 
 Only after this workflow is reliable should the project system be considered ready for broader editor features.
+
+well cover more about fauscript later in fauscript-draft.md
