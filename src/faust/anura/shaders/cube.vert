@@ -81,7 +81,8 @@ void main() {
     vec3 relative = world - cameraPosition;
     float viewX = dot(relative, right);
     float viewY = dot(relative, up);
-    float depth = -dot(relative, forward);
+    // Forward points from the camera into the scene, so visible points have positive depth.
+    float depth = dot(relative, forward);
 
     float nearPlane = scene.projection.x;
     float farPlane = scene.projection.y;

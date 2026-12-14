@@ -16,7 +16,7 @@ class Camera:
 
     position: tuple[float, float, float] = (6.0, 5.0, 8.0)
     yaw_degrees: float = -126.86989764584402
-    pitch_degrees: float = -21.80140948635181
+    pitch_degrees: float = -26.56505117707799
     field_of_view: float = 60.0
     near_clip: float = 0.1
     far_clip: float = 100.0
