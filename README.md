@@ -70,5 +70,6 @@ pytest
 3. add scene objects, transforms, and basic lighting/materials.
 4. build the simple pong test game.
 5. grow the pyside6 editor around the runtime.
+6. keep expanding faust and its editor into a complete game-development workflow, with the tools needed to create, manage, build, and run games.
 
 the engine is being built in small, testable pieces. a milestone is only marked complete when its code exists and has been checked.
