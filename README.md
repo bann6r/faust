@@ -6,24 +6,22 @@ Anura is Faust's renderer subsystem. It owns the window and graphics backend so 
 
 ## Current checkpoint
 
-The runtime creates a GLFW window, creates a Vulkan window surface, selects a graphics/presentation device, builds a swapchain, and presents a solid clear color. This is the first visible-frame milestone; meshes, shaders, and scene rendering come later.
-
-On Wayland, the compositor maps the window after Anura presents its first swapchain image. This is normal Wayland behavior for Vulkan windows.
+The runtime creates a GLFW window, creates a Vulkan window surface, selects a graphics/presentation device, builds a swapchain, and draws a rotating six-colour cube. The cube uses a Vulkan graphics pipeline, a depth attachment, and GLSL shaders compiled to SPIR-V.
 
 ## Requirements
 
 - Python 3.11+
 - A working Vulkan loader and GPU driver
 - GLFW with Vulkan support
-- GLFW's system dependencies
+- `glslc` (provided by the Arch Linux `shaderc` package)
 
-On Arch Linux, the Vulkan loader and diagnostic tools can be installed with:
+On Arch Linux:
 
 ```bash
-sudo pacman -S vulkan-icd-loader vulkan-tools
+sudo pacman -S vulkan-icd-loader vulkan-tools shaderc
 ```
 
-Make sure the Vulkan driver/ICD for your GPU is installed too. You can check whether the system sees Vulkan with `vulkaninfo --summary`.
+Make sure the Vulkan driver/ICD for your GPU is installed too. Check Vulkan with `vulkaninfo --summary` and the shader compiler with `glslc --version`.
 
 ## Install
 
@@ -42,7 +40,7 @@ python -m pip install -e ".[dev]"
 faust
 ```
 
-Or run the package directly:
+Or:
 
 ```bash
 python -m faust
@@ -58,12 +56,12 @@ Run the tests with:
 pytest
 ```
 
-## Planned build path
+## Next build steps
 
-1. Window, Vulkan surface, swapchain, and first clear-color frame.
-2. First triangle using a graphics pipeline and shaders.
-3. A cube and camera.
-4. Use those pieces to build the first small Pong test game.
-5. Grow the PySide6 editor around the working runtime.
+1. Add proper resize and swapchain recreation.
+2. Add mesh assets and vertex/index buffer abstractions.
+3. Add camera controls and scene transforms.
+4. Build the simple Pong test game.
+5. Grow the PySide6 editor around the runtime.
 
 The engine is being built in small, testable pieces. A milestone is only marked complete when its code exists and has been checked.
