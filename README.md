@@ -1,36 +1,36 @@
-# Faust
+# faust
 
-Faust is a Linux-first 3D game engine written in Python.
+faust is a linux-first 3d game engine written in python.
 
-Anura is Faust's renderer subsystem. It owns the window and graphics backend so the rest of the engine does not need to depend on Vulkan details.
+anura is faust's renderer subsystem. it owns the window and graphics backend so the rest of the engine does not need to depend on vulkan details.
 
-## Current checkpoint
+## current checkpoint
 
-The runtime creates a GLFW window, initializes Vulkan presentation, and renders a rotating six-colour cube above a 20 x 20 ground plane. Anura uses a perspective camera with keyboard movement and right-mouse look. The scene uses a Vulkan graphics pipeline, depth testing, and GLSL shaders compiled to SPIR-V.
+the runtime creates a glfw window, initializes vulkan presentation, and renders a rotating six-colour cube above a 20 x 20 ground plane. anura uses a perspective camera with keyboard movement and right-mouse look. the scene uses a vulkan graphics pipeline, depth testing, and glsl shaders compiled to spir-v.
 
-## Camera controls
+## camera controls
 
-- **W/A/S/D:** move around the scene
-- **Space / Left Shift:** move up and down
-- **Hold Right Mouse Button + move mouse:** look around
+- **w/a/s/d:** move around the scene
+- **space / left shift:** move up and down
+- **hold right mouse button + move mouse:** look around
 
 
-## Requirements
+## requirements
 
-- Python 3.11+
-- A working Vulkan loader and GPU driver
-- GLFW with Vulkan support
-- `glslc` (provided by the Arch Linux `shaderc` package)
+- python 3.11+
+- a working vulkan loader and gpu driver
+- glfw with vulkan support
+- `glslc` (provided by the arch linux `shaderc` package)
 
-On Arch Linux:
+on arch linux:
 
 ```bash
 sudo pacman -S vulkan-icd-loader vulkan-tools shaderc
 ```
 
-Make sure the Vulkan driver/ICD for your GPU is installed too. Check Vulkan with `vulkaninfo --summary` and the shader compiler with `glslc --version`.
+make sure the vulkan driver/icd for your gpu is installed too. check vulkan with `vulkaninfo --summary` and the shader compiler with `glslc --version`.
 
-## Install
+## install
 
 ```bash
 git clone https://github.com/bann6r/faust.git
@@ -41,34 +41,34 @@ source .venv/bin/activate
 python -m pip install -e ".[dev]"
 ```
 
-## Run
+## run
 
 ```bash
 faust
 ```
 
-Or:
+or:
 
 ```bash
 python -m faust
 ```
 
-Close the window to exit.
+close the window to exit.
 
-## Development
+## development
 
-Run the tests with:
+run the tests with:
 
 ```bash
 pytest
 ```
 
-## Next build steps
+## next build steps
 
-1. Add proper resize and swapchain recreation.
-2. Add reusable mesh and vertex/index buffer abstractions.
-3. Add scene objects, transforms, and basic lighting/materials.
-4. Build the simple Pong test game.
-5. Grow the PySide6 editor around the runtime.
+1. add proper resize and swapchain recreation.
+2. add reusable mesh and vertex/index buffer abstractions.
+3. add scene objects, transforms, and basic lighting/materials.
+4. build the simple pong test game.
+5. grow the pyside6 editor around the runtime.
 
-The engine is being built in small, testable pieces. A milestone is only marked complete when its code exists and has been checked.
+the engine is being built in small, testable pieces. a milestone is only marked complete when its code exists and has been checked.
