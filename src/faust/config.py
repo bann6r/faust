@@ -12,6 +12,7 @@ class EngineConfig:
     title: str = "Faust"
     window_width: int = 1280
     window_height: int = 720
+    debug: bool = False
 
     def __post_init__(self) -> None:
         if not self.title.strip():
