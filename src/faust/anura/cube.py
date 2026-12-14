@@ -6,7 +6,7 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
-from math import radians
+from math import radians, tan
 from typing import Any
 
 from .camera import Camera
@@ -301,7 +301,7 @@ class CubeRenderer:
             push_range = vk.VkPushConstantRange(
                 stageFlags=vk.VK_SHADER_STAGE_VERTEX_BIT,
                 offset=0,
-                size=32,
+                size=48,
             )
             layout_info = vk.VkPipelineLayoutCreateInfo(
                 sType=vk.VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
@@ -497,6 +497,10 @@ class CubeRenderer:
                 radians(self.camera.pitch_degrees),
                 aspect,
                 float(elapsed_time),
+                0.0,
+                self.camera.near_clip,
+                self.camera.far_clip,
+                1.0 / tan(radians(self.camera.field_of_view) * 0.5),
                 0.0,
             ],
         )

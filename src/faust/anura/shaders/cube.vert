@@ -3,6 +3,7 @@
 layout(push_constant) uniform ScenePushConstants {
     vec4 cameraPositionYaw;
     vec4 cameraPitchAspectTime;
+    vec4 projection;
 } scene;
 
 layout(location = 0) out vec3 faceColor;
@@ -82,9 +83,9 @@ void main() {
     float viewY = dot(relative, up);
     float depth = -dot(relative, forward);
 
-    const float nearPlane = 0.1;
-    const float farPlane = 100.0;
-    const float focalLength = 1.7320508; // 1 / tan(60 degrees / 2)
+    float nearPlane = scene.projection.x;
+    float farPlane = scene.projection.y;
+    float focalLength = scene.projection.z;
     float clipZ = (farPlane / (farPlane - nearPlane)) * depth
                 - (farPlane * nearPlane / (farPlane - nearPlane));
 
