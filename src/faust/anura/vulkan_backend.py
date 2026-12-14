@@ -11,10 +11,25 @@ from typing import Any
 from .window import Window
 
 
+_VALIDATION_LAYER = "VK_LAYER_KHRONOS_validation"
+
+
+def _decode_vulkan_name(value: Any) -> str:
+    """Normalize a Vulkan fixed-size name field into a Python string."""
+    if isinstance(value, bytes):
+        return value.decode("utf-8", errors="replace").rstrip("\0")
+    return str(value).rstrip("\0")
+
+
 class VulkanBackend:
     """Owns the Vulkan objects shared by Anura's renderers."""
 
-    def __init__(self, window: Window, application_name: str = "Faust") -> None:
+    def __init__(
+        self,
+        window: Window,
+        application_name: str = "Faust",
+        debug: bool = False,
+    ) -> None:
         try:
             import vulkan as vk
         except ImportError as error:
@@ -25,6 +40,7 @@ class VulkanBackend:
 
         self._vk = vk
         self._window = window
+        self.debug = debug
         self.instance = None
         self.surface = None
         self.physical_device = None
@@ -65,6 +81,22 @@ class VulkanBackend:
     def _create_instance(self, application_name: str) -> None:
         vk = self._vk
         extensions = self._window.required_vulkan_extensions()
+        enabled_layers: list[str] = []
+        if self.debug:
+            available_layers = {
+                _decode_vulkan_name(layer.layerName)
+                for layer in vk.vkEnumerateInstanceLayerProperties()
+            }
+            if _VALIDATION_LAYER not in available_layers:
+                raise RuntimeError(
+                    "Vulkan debug mode was requested, but "
+                    f"{_VALIDATION_LAYER} is not installed. Install the Vulkan "
+                    "validation layers package for your system, or run Faust "
+                    "without --debug."
+                )
+            enabled_layers.append(_VALIDATION_LAYER)
+            print(f"[Anura] Vulkan validation enabled: {_VALIDATION_LAYER}.")
+
         application_info = vk.VkApplicationInfo(
             sType=vk.VK_STRUCTURE_TYPE_APPLICATION_INFO,
             pApplicationName=application_name,
@@ -78,6 +110,8 @@ class VulkanBackend:
             pApplicationInfo=application_info,
             enabledExtensionCount=len(extensions),
             ppEnabledExtensionNames=extensions,
+            enabledLayerCount=len(enabled_layers),
+            ppEnabledLayerNames=enabled_layers or None,
         )
         self.instance = vk.vkCreateInstance(create_info, None)
         self._destroy_surface = vk.vkGetInstanceProcAddr(
