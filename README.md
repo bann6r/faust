@@ -6,12 +6,15 @@ Anura is Faust's renderer subsystem. It owns the window and graphics backend so 
 
 ## Current checkpoint
 
-The first runtime checkpoint creates a GLFW desktop window and initializes a Vulkan instance through Anura. It is deliberately **not a renderer yet**: device selection, a presentation surface, the swapchain, and frame rendering are the next graphics milestones.
+The runtime creates a GLFW window, creates a Vulkan window surface, selects a graphics/presentation device, builds a swapchain, and presents a solid clear color. This is the first visible-frame milestone; meshes, shaders, and scene rendering come later.
+
+On Wayland, the compositor maps the window after Anura presents its first swapchain image. This is normal Wayland behavior for Vulkan windows.
 
 ## Requirements
 
 - Python 3.11+
 - A working Vulkan loader and GPU driver
+- GLFW with Vulkan support
 - GLFW's system dependencies
 
 On Arch Linux, the Vulkan loader and diagnostic tools can be installed with:
@@ -57,11 +60,10 @@ pytest
 
 ## Planned build path
 
-1. Window and Vulkan instance bootstrap.
-2. Physical-device selection and a presentation surface.
-3. Swapchain and a frame-clear pass.
-4. First triangle, then a cube and camera.
-5. Use those pieces to build the first small Pong test game.
-6. Grow the PySide6 editor around the working runtime.
+1. Window, Vulkan surface, swapchain, and first clear-color frame.
+2. First triangle using a graphics pipeline and shaders.
+3. A cube and camera.
+4. Use those pieces to build the first small Pong test game.
+5. Grow the PySide6 editor around the working runtime.
 
 The engine is being built in small, testable pieces. A milestone is only marked complete when its code exists and has been checked.
