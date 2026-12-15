@@ -177,7 +177,11 @@ def test_debug_mode_explains_when_debug_utils_extension_is_missing() -> None:
 def test_debug_callback_writes_severity_prefixed_message(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    backend, _ = make_backend(debug=True, layer_names=[])
+    backend, _ = make_backend(
+        debug=True,
+        layer_names=[b"VK_LAYER_KHRONOS_validation\\0"],
+    )
+    backend._create_instance("Faust")
     backend._debug_callback(
         FakeVulkan.VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT,
         0,
