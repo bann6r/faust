@@ -22,8 +22,9 @@ def _decode_vulkan_name(value: Any) -> str:
     return str(value).rstrip("\0")
 
 
-def _make_debug_callback(vk: Any):
+def _make_debug_callback(vk: Any) -> Any:
     """Build a callback that does not retain a VulkanBackend instance."""
+
     def callback(
         severity: int,
         message_types: int,
