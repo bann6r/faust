@@ -22,6 +22,31 @@ def _decode_vulkan_name(value: Any) -> str:
     return str(value).rstrip("\0")
 
 
+def _make_debug_callback(vk: Any):
+    """Build a callback that does not retain a VulkanBackend instance."""
+    def callback(
+        severity: int,
+        message_types: int,
+        callback_data: Any,
+        user_data: Any,
+    ) -> int:
+        message = callback_data.pMessage
+        if isinstance(message, bytes):
+            message = message.decode("utf-8", errors="replace")
+        elif not isinstance(message, str):
+            message = vk.ffi.string(message).decode("utf-8", errors="replace")
+
+        prefix = (
+            "[VK][ERROR]"
+            if severity & vk.VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT
+            else "[VK][WARN]"
+        )
+        print(f"{prefix} {message}", file=sys.stderr)
+        return vk.VK_FALSE
+
+    return callback
+
+
 class VulkanBackend:
     """Owns the Vulkan objects shared by Anura's renderers."""
 
@@ -115,7 +140,7 @@ class VulkanBackend:
             enabled_layers.append(_VALIDATION_LAYER)
             if "VK_EXT_debug_utils" not in extensions:
                 extensions.append("VK_EXT_debug_utils")
-            self._debug_callback = self._on_debug_message
+            self._debug_callback = _make_debug_callback(vk)
             debug_create_info = vk.VkDebugUtilsMessengerCreateInfoEXT(
                 sType=vk.VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT,
                 pNext=None,
@@ -172,29 +197,6 @@ class VulkanBackend:
                 f"[Anura] Vulkan validation enabled: {_VALIDATION_LAYER} "
                 "with VK_EXT_debug_utils."
             )
-
-    def _on_debug_message(
-        self,
-        severity: int,
-        message_types: int,
-        callback_data: Any,
-        user_data: Any,
-    ) -> int:
-        """Write Vulkan validation warnings and errors to stderr."""
-        vk = self._vk
-        message = callback_data.pMessage
-        if isinstance(message, bytes):
-            message = message.decode("utf-8", errors="replace")
-        elif not isinstance(message, str):
-            message = vk.ffi.string(message).decode("utf-8", errors="replace")
-
-        prefix = (
-            "[VK][ERROR]"
-            if severity & vk.VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT
-            else "[VK][WARN]"
-        )
-        print(f"{prefix} {message}", file=sys.stderr)
-        return vk.VK_FALSE
 
     def _create_surface(self) -> None:
         self.surface = self._window.create_vulkan_surface(self.instance, self._vk)
