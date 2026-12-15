@@ -79,8 +79,12 @@ class FakeVulkan:
     def vkGetInstanceProcAddr(self, instance, name):
         functions = {
             "vkDestroySurfaceKHR": lambda *args: None,
-            "vkCreateDebugUtilsMessengerEXT": self.vkCreateDebugUtilsMessengerEXT,
-            "vkDestroyDebugUtilsMessengerEXT": self.vkDestroyDebugUtilsMessengerEXT,
+            "vkCreateDebugUtilsMessengerEXT": (
+                self.vkCreateDebugUtilsMessengerEXT
+            ),
+            "vkDestroyDebugUtilsMessengerEXT": (
+                self.vkDestroyDebugUtilsMessengerEXT
+            ),
         }
         return functions[name]
 
@@ -124,7 +128,10 @@ def test_debug_mode_enables_validation_and_debug_utils() -> None:
     assert vk.instance_create_info["ppEnabledLayerNames"] == [
         "VK_LAYER_KHRONOS_validation"
     ]
-    assert "VK_EXT_debug_utils" in vk.instance_create_info["ppEnabledExtensionNames"]
+    assert (
+        "VK_EXT_debug_utils"
+        in vk.instance_create_info["ppEnabledExtensionNames"]
+    )
     assert vk.instance_create_info["pNext"] is vk.debug_messenger_create_info
     assert backend.debug_messenger == "fake-messenger"
     assert backend._debug_callback is not None
@@ -138,7 +145,10 @@ def test_normal_mode_does_not_enable_validation_or_debug_utils() -> None:
     assert vk.instance_create_info["enabledLayerCount"] == 0
     assert vk.instance_create_info["ppEnabledLayerNames"] is None
     assert vk.instance_create_info["pNext"] is None
-    assert "VK_EXT_debug_utils" not in vk.instance_create_info["ppEnabledExtensionNames"]
+    assert (
+        "VK_EXT_debug_utils"
+        not in vk.instance_create_info["ppEnabledExtensionNames"]
+    )
     assert backend.debug_messenger is None
 
 
