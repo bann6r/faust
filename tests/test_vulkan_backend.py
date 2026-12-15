@@ -168,7 +168,7 @@ def test_debug_callback_writes_severity_prefixed_message(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     backend, _ = make_backend(debug=True, layer_names=[])
-    backend._on_debug_message(
+    backend._debug_callback(
         FakeVulkan.VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT,
         0,
         SimpleNamespace(pMessage=b"push constant size mismatch"),
