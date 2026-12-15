@@ -370,6 +370,12 @@ class VulkanBackend:
                 colorSpace=vk.VK_COLOR_SPACE_SRGB_NONLINEAR_KHR,
             )
 
+        # Copy into an owned struct so we don't depend on the CFFI array's lifetime.
+        surface_format = vk.VkSurfaceFormatKHR(
+            format=int(selected_format.format),
+            colorSpace=int(selected_format.colorSpace),
+        )
+
         present_mode = (
             vk.VK_PRESENT_MODE_MAILBOX_KHR
             if vk.VK_PRESENT_MODE_MAILBOX_KHR in present_modes
@@ -425,8 +431,8 @@ class VulkanBackend:
             sType=vk.VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR,
             surface=self.surface,
             minImageCount=image_count,
-            imageFormat=selected_format.format,
-            imageColorSpace=selected_format.colorSpace,
+            imageFormat=surface_format.format,
+            imageColorSpace=surface_format.colorSpace,
             imageExtent=extent,
             imageArrayLayers=1,
             imageUsage=vk.VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
@@ -444,7 +450,7 @@ class VulkanBackend:
             self._get_swapchain_images(self.device, self.swapchain)
         )
         self.extent = extent
-        self.surface_format = selected_format
+        self.surface_format = surface_format
         print(
             f"[Anura] Swapchain created: {extent.width}x{extent.height}, "
             f"{len(self.swapchain_images)} images."
