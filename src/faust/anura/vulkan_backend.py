@@ -6,15 +6,57 @@ and reusable per-frame synchronization/command resources.
 
 from __future__ import annotations
 
+import sys
 from typing import Any
 
 from .window import Window
 
 
+_VALIDATION_LAYER = "VK_LAYER_KHRONOS_validation"
+
+
+def _decode_vulkan_name(value: Any) -> str:
+    """Normalize a Vulkan fixed-size name field into a Python string."""
+    if isinstance(value, bytes):
+        return value.decode("utf-8", errors="replace").rstrip("\0")
+    return str(value).rstrip("\0")
+
+
+def _make_debug_callback(vk: Any) -> Any:
+    """Build a callback that does not retain a VulkanBackend instance."""
+
+    def callback(
+        severity: int,
+        message_types: int,
+        callback_data: Any,
+        user_data: Any,
+    ) -> int:
+        message = callback_data.pMessage
+        if isinstance(message, bytes):
+            message = message.decode("utf-8", errors="replace")
+        elif not isinstance(message, str):
+            message = vk.ffi.string(message).decode("utf-8", errors="replace")
+
+        prefix = (
+            "[VK][ERROR]"
+            if severity & vk.VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT
+            else "[VK][WARN]"
+        )
+        print(f"{prefix} {message}", file=sys.stderr)
+        return vk.VK_FALSE
+
+    return callback
+
+
 class VulkanBackend:
     """Owns the Vulkan objects shared by Anura's renderers."""
 
-    def __init__(self, window: Window, application_name: str = "Faust") -> None:
+    def __init__(
+        self,
+        window: Window,
+        application_name: str = "Faust",
+        debug: bool = False,
+    ) -> None:
         try:
             import vulkan as vk
         except ImportError as error:
@@ -25,6 +67,11 @@ class VulkanBackend:
 
         self._vk = vk
         self._window = window
+        self.debug = debug
+        self._debug_callback = None
+        self._debug_messenger_create_info = None
+        self.debug_messenger = None
+        self._destroy_debug_messenger = None
         self.instance = None
         self.surface = None
         self.physical_device = None
@@ -64,7 +111,56 @@ class VulkanBackend:
 
     def _create_instance(self, application_name: str) -> None:
         vk = self._vk
-        extensions = self._window.required_vulkan_extensions()
+        extensions = list(self._window.required_vulkan_extensions())
+        enabled_layers: list[str] = []
+        debug_create_info = None
+
+        if self.debug:
+            available_layers = {
+                _decode_vulkan_name(layer.layerName)
+                for layer in vk.vkEnumerateInstanceLayerProperties()
+            }
+            if _VALIDATION_LAYER not in available_layers:
+                raise RuntimeError(
+                    "Vulkan debug mode was requested, but "
+                    f"{_VALIDATION_LAYER} is not installed. Install the Vulkan "
+                    "validation layers package for your system, or run Faust "
+                    "without --debug."
+                )
+
+            available_extensions = {
+                _decode_vulkan_name(extension.extensionName)
+                for extension in vk.vkEnumerateInstanceExtensionProperties(None)
+            }
+            if "VK_EXT_debug_utils" not in available_extensions:
+                raise RuntimeError(
+                    "Vulkan debug mode was requested, but the "
+                    "VK_EXT_debug_utils instance extension is unavailable."
+                )
+
+            enabled_layers.append(_VALIDATION_LAYER)
+            if "VK_EXT_debug_utils" not in extensions:
+                extensions.append("VK_EXT_debug_utils")
+            self._debug_callback = _make_debug_callback(vk)
+            debug_create_info = vk.VkDebugUtilsMessengerCreateInfoEXT(
+                sType=vk.VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT,
+                pNext=None,
+                flags=0,
+                messageSeverity=(
+                    vk.VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT
+                    | vk.VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT
+                ),
+                messageType=(
+                    vk.VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT
+                    | vk.VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT
+                    | vk.VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT
+                ),
+                pfnUserCallback=self._debug_callback,
+                pUserData=None,
+            )
+            # Keep the CFFI-backed callback structure alive for the messenger's lifetime.
+            self._debug_messenger_create_info = debug_create_info
+
         application_info = vk.VkApplicationInfo(
             sType=vk.VK_STRUCTURE_TYPE_APPLICATION_INFO,
             pApplicationName=application_name,
@@ -76,13 +172,32 @@ class VulkanBackend:
         create_info = vk.VkInstanceCreateInfo(
             sType=vk.VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO,
             pApplicationInfo=application_info,
+            pNext=debug_create_info,
             enabledExtensionCount=len(extensions),
             ppEnabledExtensionNames=extensions,
+            enabledLayerCount=len(enabled_layers),
+            # Vulkan requires a NULL layer-name pointer when the count is zero.
+            ppEnabledLayerNames=enabled_layers or None,
         )
         self.instance = vk.vkCreateInstance(create_info, None)
         self._destroy_surface = vk.vkGetInstanceProcAddr(
             self.instance, "vkDestroySurfaceKHR"
         )
+
+        if self.debug:
+            create_debug_messenger = vk.vkGetInstanceProcAddr(
+                self.instance, "vkCreateDebugUtilsMessengerEXT"
+            )
+            self._destroy_debug_messenger = vk.vkGetInstanceProcAddr(
+                self.instance, "vkDestroyDebugUtilsMessengerEXT"
+            )
+            self.debug_messenger = create_debug_messenger(
+                self.instance, self._debug_messenger_create_info, None
+            )
+            print(
+                f"[Anura] Vulkan validation enabled: {_VALIDATION_LAYER} "
+                "with VK_EXT_debug_utils."
+            )
 
     def _create_surface(self) -> None:
         self.surface = self._window.create_vulkan_surface(self.instance, self._vk)
@@ -156,9 +271,7 @@ class VulkanBackend:
             self.present_queue_family,
             properties,
         ) = candidates[0]
-        device_name = properties.deviceName
-        if isinstance(device_name, bytes):
-            device_name = device_name.decode("utf-8", errors="replace").rstrip("\0")
+        device_name = _decode_vulkan_name(properties.deviceName)
         print(
             f"[Anura] Selected GPU: {device_name} "
             f"(graphics queue {self.graphics_queue_family}, "
@@ -390,9 +503,19 @@ class VulkanBackend:
             if self._destroy_surface is not None:
                 self._destroy_surface(self.instance, self.surface, None)
             self.surface = None
+        if self.debug_messenger is not None and self.instance is not None:
+            if self._destroy_debug_messenger is not None:
+                self._destroy_debug_messenger(
+                    self.instance, self.debug_messenger, None
+                )
+            self.debug_messenger = None
+
         if self.instance is not None:
             vk.vkDestroyInstance(self.instance, None)
             self.instance = None
+
+        self._debug_messenger_create_info = None
+        self._debug_callback = None
 
     def __enter__(self) -> VulkanBackend:
         if self.instance is None or self.swapchain is None:

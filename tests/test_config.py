@@ -11,6 +11,13 @@ def test_default_engine_config() -> None:
     assert config.title == "Faust"
     assert config.window_width == 1280
     assert config.window_height == 720
+    assert config.debug is False
+
+
+def test_engine_config_can_enable_debug_mode() -> None:
+    config = EngineConfig(debug=True)
+
+    assert config.debug is True
 
 
 @pytest.mark.parametrize("width", [0, -1])

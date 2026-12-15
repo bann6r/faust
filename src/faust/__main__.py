@@ -2,15 +2,25 @@
 
 from __future__ import annotations
 
+import argparse
 import sys
 
+from .config import EngineConfig
 from .engine import Engine
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     """Start the Faust runtime."""
+    parser = argparse.ArgumentParser(prog="faust")
+    parser.add_argument(
+        "--debug",
+        action="store_true",
+        help="enable Vulkan validation layers for debugging",
+    )
+    arguments = parser.parse_args(argv)
+
     try:
-        Engine().run()
+        Engine(EngineConfig(debug=arguments.debug)).run()
     except KeyboardInterrupt:
         print("\n[Faust] Interrupted; shutting down.")
         return 130
