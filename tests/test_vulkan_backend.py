@@ -179,7 +179,7 @@ def test_debug_callback_writes_severity_prefixed_message(
 ) -> None:
     backend, _ = make_backend(
         debug=True,
-        layer_names=[b"VK_LAYER_KHRONOS_validation\\0"],
+        layer_names=[b"VK_LAYER_KHRONOS_validation\0"],
     )
     backend._create_instance("Faust")
     backend._debug_callback(
