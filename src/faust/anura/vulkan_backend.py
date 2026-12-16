@@ -456,6 +456,15 @@ class VulkanBackend:
             f"{len(self.swapchain_images)} images."
         )
 
+    def recreate_swapchain(self) -> None:
+        """Wait for rendering to finish, then replace the presentation swapchain."""
+        self._vk.vkDeviceWaitIdle(self.device)
+        if self.swapchain is not None:
+            self._destroy_swapchain(self.device, self.swapchain, None)
+        self.swapchain_images.clear()
+        self.swapchain = None
+        self._create_swapchain_resources()
+
     def _create_frame_resources(self) -> None:
         vk = self._vk
         pool_info = vk.VkCommandPoolCreateInfo(
