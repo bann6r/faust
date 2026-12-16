@@ -8,6 +8,9 @@ from .anura import Camera, CameraController, CubeRenderer, VulkanBackend, Window
 from .config import EngineConfig
 
 
+RESIZE_DEBOUNCE_SECONDS = 0.1
+
+
 class Engine:
     """Coordinates the runtime and delegates graphics setup to Anura."""
 
@@ -72,6 +75,8 @@ class Engine:
 
     def _run_loop(self, window: Window, renderer: CubeRenderer) -> None:
         previous_frame = perf_counter()
+        pending_size: tuple[int, int] | None = None
+        pending_since: float | None = None
         while not window.should_close():
             window.poll_events()
             width, height = window.framebuffer_size
@@ -80,11 +85,23 @@ class Engine:
                 sleep(1.0 / 120.0)
                 continue
 
-            if (width, height) != (
-                renderer.extent.width,
-                renderer.extent.height,
-            ):
-                renderer.recreate_swapchain()
+            now = perf_counter()
+            target_size = (width, height)
+            renderer_size = (renderer.extent.width, renderer.extent.height)
+            if target_size != renderer_size:
+                if target_size != pending_size:
+                    pending_size = target_size
+                    pending_since = now
+                elif (
+                    pending_since is not None
+                    and now - pending_since >= RESIZE_DEBOUNCE_SECONDS
+                ):
+                    renderer.recreate_swapchain()
+                    pending_size = None
+                    pending_since = None
+            else:
+                pending_size = None
+                pending_since = None
 
             current_frame = perf_counter()
             delta_time = current_frame - previous_frame
