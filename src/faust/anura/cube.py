@@ -438,20 +438,12 @@ class CubeRenderer:
         """Rebuild swapchain-dependent resources after a framebuffer resize."""
         vk = self.vk
         vk.vkDeviceWaitIdle(self.device)
+        old_surface_format = self.backend.surface_format.format
+        old_depth_format = self.depth_format
 
         for framebuffer in reversed(self.framebuffers):
             vk.vkDestroyFramebuffer(self.device, framebuffer, None)
         self.framebuffers.clear()
-
-        if self.pipeline is not None:
-            vk.vkDestroyPipeline(self.device, self.pipeline, None)
-            self.pipeline = None
-        if self.pipeline_layout is not None:
-            vk.vkDestroyPipelineLayout(self.device, self.pipeline_layout, None)
-            self.pipeline_layout = None
-        if self.render_pass is not None:
-            vk.vkDestroyRenderPass(self.device, self.render_pass, None)
-            self.render_pass = None
 
         for image_view in reversed(self.image_views):
             vk.vkDestroyImageView(self.device, image_view, None)
@@ -471,9 +463,25 @@ class CubeRenderer:
         self.extent = self.backend.extent
         self._create_swapchain_image_views()
         self._create_depth_resources()
-        self._create_render_pass()
+
+        formats_changed = (
+            self.backend.surface_format.format != old_surface_format
+            or self.depth_format != old_depth_format
+        )
+        if formats_changed:
+            if self.pipeline is not None:
+                vk.vkDestroyPipeline(self.device, self.pipeline, None)
+                self.pipeline = None
+            if self.pipeline_layout is not None:
+                vk.vkDestroyPipelineLayout(self.device, self.pipeline_layout, None)
+                self.pipeline_layout = None
+            if self.render_pass is not None:
+                vk.vkDestroyRenderPass(self.device, self.render_pass, None)
+                self.render_pass = None
+            self._create_render_pass()
+            self._create_pipeline()
+
         self._create_framebuffers()
-        self._create_pipeline()
 
     def render_frame(self, elapsed_time: float) -> None:
         """Draw the cube and ground plane from the active camera, then present."""
