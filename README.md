@@ -18,7 +18,7 @@ the new `Buffer` and `Mesh` resources are merged into `main`. the mesh-buffer ch
 
 ## camera controls
 
-- **w/a/s/d:** move around the scene
+- **w/a/s/d:** move around the level
 - **space / left shift:** move up and down
 - **hold right mouse button + move mouse:** look around
 
@@ -36,6 +36,16 @@ sudo pacman -S vulkan-icd-loader vulkan-tools shaderc
 ```
 
 make sure the vulkan driver/icd for your gpu is installed too. check vulkan with `vulkaninfo --summary` and the shader compiler with `glslc --version`.
+
+## startup checks
+
+before opening a window, `faust` checks that the `vulkan` and `glfw` python bindings can be imported, that the vulkan loader is available, and that `glslc` is installed. if something is missing, it prints the detected problems and exits before starting the runtime.
+
+`faust --debug` also checks for `VK_LAYER_KHRONOS_validation` and `VK_EXT_debug_utils`. on arch linux, install the validation layer with:
+
+```bash
+sudo pacman -S vulkan-validation-layers
+```
 
 ## install
 
@@ -78,7 +88,7 @@ pytest
 
 ## next checkpoint
 
-**step 3: scene objects, transforms, and basic lighting/materials.**
+**step 3: level objects, transforms, and basic lighting/materials.**
 
 the first visual win is normals + directional lighting: add a normal to the mesh vertex data and use a simple diffuse term, `max(dot(normal, lightDir), 0.0)`, to give the cubes actual light and shade.
 
