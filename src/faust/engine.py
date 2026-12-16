@@ -74,6 +74,18 @@ class Engine:
         previous_frame = perf_counter()
         while not window.should_close():
             window.poll_events()
+            width, height = window.framebuffer_size
+            if width == 0 or height == 0:
+                previous_frame = perf_counter()
+                sleep(1.0 / 120.0)
+                continue
+
+            if (width, height) != (
+                renderer.extent.width,
+                renderer.extent.height,
+            ):
+                renderer.recreate_swapchain()
+
             current_frame = perf_counter()
             delta_time = current_frame - previous_frame
             previous_frame = current_frame
