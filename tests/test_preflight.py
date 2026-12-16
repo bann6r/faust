@@ -140,3 +140,27 @@ def test_successful_preflight_is_quiet(monkeypatch, capsys) -> None:
 
     assert result == 0
     assert capsys.readouterr().err == ""
+
+
+
+def test_missing_python_bindings_include_install_commands(monkeypatch) -> None:
+    install_fake_dependencies(
+        monkeypatch,
+        missing_imports={"vulkan", "glfw"},
+    )
+
+    missing = preflight.check_dependencies()
+    combined = "\\n".join(missing)
+
+    assert len(missing) == 2
+    assert "vulkan" in combined
+    assert "glfw" in combined
+    assert "python -m pip install -e ." in combined
+
+
+def test_cli_exits_before_importing_engine_when_preflight_fails(monkeypatch) -> None:
+    from faust import __main__ as cli
+
+    monkeypatch.setattr(cli, "run_preflight", lambda debug: 1)
+
+    assert cli.main([]) == 1
