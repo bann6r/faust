@@ -7,58 +7,18 @@ layout(push_constant) uniform ScenePushConstants {
     mat4 model;
 } scene; // 112 bytes total; must match PUSH_CONSTANT_SIZE in cube.py.
 
+layout(location = 0) in vec3 inPosition;
+layout(location = 1) in vec3 inColor;
+layout(location = 2) in float inIsGround;
+
 layout(location = 0) out vec3 faceColor;
 layout(location = 1) out vec3 worldPosition;
 layout(location = 2) flat out int isGround;
 
-const vec3 positions[42] = vec3[](
-    // Cube: six faces, two triangles per face.
-    // Front (+Z)
-    vec3(-1.0, -1.0,  1.0), vec3( 1.0, -1.0,  1.0), vec3( 1.0,  1.0,  1.0),
-    vec3(-1.0, -1.0,  1.0), vec3( 1.0,  1.0,  1.0), vec3(-1.0,  1.0,  1.0),
-    // Back (-Z)
-    vec3( 1.0, -1.0, -1.0), vec3(-1.0, -1.0, -1.0), vec3(-1.0,  1.0, -1.0),
-    vec3( 1.0, -1.0, -1.0), vec3(-1.0,  1.0, -1.0), vec3( 1.0,  1.0, -1.0),
-    // Right (+X)
-    vec3( 1.0, -1.0,  1.0), vec3( 1.0, -1.0, -1.0), vec3( 1.0,  1.0, -1.0),
-    vec3( 1.0, -1.0,  1.0), vec3( 1.0,  1.0, -1.0), vec3( 1.0,  1.0,  1.0),
-    // Left (-X)
-    vec3(-1.0, -1.0, -1.0), vec3(-1.0, -1.0,  1.0), vec3(-1.0,  1.0,  1.0),
-    vec3(-1.0, -1.0, -1.0), vec3(-1.0,  1.0,  1.0), vec3(-1.0,  1.0, -1.0),
-    // Top (+Y)
-    vec3(-1.0,  1.0,  1.0), vec3( 1.0,  1.0,  1.0), vec3( 1.0,  1.0, -1.0),
-    vec3(-1.0,  1.0,  1.0), vec3( 1.0,  1.0, -1.0), vec3(-1.0,  1.0, -1.0),
-    // Bottom (-Y)
-    vec3(-1.0, -1.0, -1.0), vec3( 1.0, -1.0, -1.0), vec3( 1.0, -1.0,  1.0),
-    vec3(-1.0, -1.0, -1.0), vec3( 1.0, -1.0,  1.0), vec3(-1.0, -1.0,  1.0),
-
-    // Ground plane: a 20 x 20 quad on the XZ plane at Y = 0.
-    vec3(-10.0, 0.0, -10.0), vec3( 10.0, 0.0, -10.0), vec3( 10.0, 0.0,  10.0),
-    vec3(-10.0, 0.0, -10.0), vec3( 10.0, 0.0,  10.0), vec3(-10.0, 0.0,  10.0)
-);
-
-const vec3 colors[6] = vec3[](
-    vec3(0.96, 0.33, 0.30),
-    vec3(0.93, 0.65, 0.26),
-    vec3(0.30, 0.72, 0.57),
-    vec3(0.29, 0.57, 0.91),
-    vec3(0.66, 0.43, 0.85),
-    vec3(0.90, 0.43, 0.66)
-);
-
 void main() {
-    int vertexIndex = gl_VertexIndex;
-    vec3 world = positions[vertexIndex];
-
-    if (vertexIndex < 36) {
-        faceColor = colors[vertexIndex / 6];
-        isGround = 0;
-    } else {
-        faceColor = vec3(0.14, 0.19, 0.22);
-        isGround = 1;
-    }
-
-    world = (scene.model * vec4(world, 1.0)).xyz;
+    vec3 world = (scene.model * vec4(inPosition, 1.0)).xyz;
+    faceColor = inColor;
+    isGround = inIsGround > 0.5 ? 1 : 0;
     worldPosition = world;
 
     float yaw = scene.cameraPositionYaw.w;
