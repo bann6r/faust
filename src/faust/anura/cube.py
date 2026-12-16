@@ -6,10 +6,43 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
+from dataclasses import dataclass
 from math import radians, tan
 from typing import Any
 
 from .camera import Camera
+
+
+PUSH_CONSTANT_SIZE = 112  # 48 bytes of camera data + 64 bytes for a model matrix.
+
+
+@dataclass(frozen=True)
+class RenderItem:
+    """One draw using shader-generated geometry and a model transform."""
+
+    model_matrix: tuple[float, ...]
+    first_vertex: int
+    vertex_count: int
+
+
+def _identity_matrix() -> tuple[float, ...]:
+    """Return a 4x4 identity matrix in column-major order."""
+    return (
+        1.0, 0.0, 0.0, 0.0,
+        0.0, 1.0, 0.0, 0.0,
+        0.0, 0.0, 1.0, 0.0,
+        0.0, 0.0, 0.0, 1.0,
+    )
+
+
+def _translation_matrix(x: float, y: float, z: float) -> tuple[float, ...]:
+    """Return a column-major 4x4 translation matrix."""
+    return (
+        1.0, 0.0, 0.0, 0.0,
+        0.0, 1.0, 0.0, 0.0,
+        0.0, 0.0, 1.0, 0.0,
+        x, y, z, 1.0,
+    )
 
 
 class CubeRenderer:
@@ -26,6 +59,23 @@ class CubeRenderer:
         self.device = backend.device
         self.extent = backend.extent
         self.camera = camera if camera is not None else Camera()
+        self.items = [
+            RenderItem(
+                model_matrix=_translation_matrix(0.0, 1.0, 0.0),
+                first_vertex=0,
+                vertex_count=36,
+            ),
+            RenderItem(
+                model_matrix=_translation_matrix(3.0, 1.0, 0.0),
+                first_vertex=0,
+                vertex_count=36,
+            ),
+            RenderItem(
+                model_matrix=_identity_matrix(),
+                first_vertex=36,
+                vertex_count=6,
+            ),
+        ]
 
         self.image_views: list[Any] = []
         self.depth_image = None
@@ -301,7 +351,7 @@ class CubeRenderer:
             push_range = vk.VkPushConstantRange(
                 stageFlags=vk.VK_SHADER_STAGE_VERTEX_BIT,
                 offset=0,
-                size=48,
+                size=PUSH_CONSTANT_SIZE,
             )
             layout_info = vk.VkPipelineLayoutCreateInfo(
                 sType=vk.VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
@@ -561,35 +611,40 @@ class CubeRenderer:
 
         aspect = float(self.extent.width) / float(self.extent.height)
         camera_x, camera_y, camera_z = self.camera.position
-        push_data = vk.ffi.new(
-            "float[12]",
-            [
-                camera_x,
-                camera_y,
-                camera_z,
-                radians(self.camera.yaw_degrees),
-                radians(self.camera.pitch_degrees),
-                aspect,
-                float(elapsed_time),
-                0.0,
-                self.camera.near_clip,
-                self.camera.far_clip,
-                1.0 / tan(radians(self.camera.field_of_view) * 0.5),
-                0.0,
-            ],
-        )
-        vk.vkCmdPushConstants(
-            command,
-            self.pipeline_layout,
-            vk.VK_SHADER_STAGE_VERTEX_BIT,
-            0,
-            48,
-            push_data,
-        )
-
-        # The vertex shader provides the cube (0..35) and the plane (36..41).
-        vk.vkCmdDraw(command, 36, 1, 0, 0)
-        vk.vkCmdDraw(command, 6, 1, 36, 0)
+        camera_data = [
+            camera_x,
+            camera_y,
+            camera_z,
+            radians(self.camera.yaw_degrees),
+            radians(self.camera.pitch_degrees),
+            aspect,
+            float(elapsed_time),
+            0.0,
+            self.camera.near_clip,
+            self.camera.far_clip,
+            1.0 / tan(radians(self.camera.field_of_view) * 0.5),
+            0.0,
+        ]
+        for item in self.items:
+            push_data = vk.ffi.new(
+                "float[28]",
+                [*camera_data, *item.model_matrix],
+            )
+            vk.vkCmdPushConstants(
+                command,
+                self.pipeline_layout,
+                vk.VK_SHADER_STAGE_VERTEX_BIT,
+                0,
+                PUSH_CONSTANT_SIZE,
+                push_data,
+            )
+            vk.vkCmdDraw(
+                command,
+                item.vertex_count,
+                1,
+                item.first_vertex,
+                0,
+            )
 
         vk.vkCmdEndRenderPass(command)
         vk.vkEndCommandBuffer(command)
