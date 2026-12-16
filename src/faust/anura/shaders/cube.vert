@@ -2,9 +2,10 @@
 
 layout(push_constant) uniform ScenePushConstants {
     vec4 cameraPositionYaw;
-    vec4 cameraPitchAspectTime;
+    vec4 cameraPitchAspectTime; // .z was elapsed_time; rotation now comes from the model matrix.
     vec4 projection;
-} scene;
+    mat4 model;
+} scene; // 112 bytes total; must match PUSH_CONSTANT_SIZE in cube.py.
 
 layout(location = 0) out vec3 faceColor;
 layout(location = 1) out vec3 worldPosition;
@@ -50,12 +51,6 @@ void main() {
     vec3 world = positions[vertexIndex];
 
     if (vertexIndex < 36) {
-        // Spin around world Y so the cube keeps resting on the plane.
-        float angle = scene.cameraPitchAspectTime.z * 0.55;
-        float c = cos(angle);
-        float s = sin(angle);
-        world = vec3(c * world.x + s * world.z, world.y + 1.0,
-                     -s * world.x + c * world.z);
         faceColor = colors[vertexIndex / 6];
         isGround = 0;
     } else {
@@ -63,6 +58,7 @@ void main() {
         isGround = 1;
     }
 
+    world = (scene.model * vec4(world, 1.0)).xyz;
     worldPosition = world;
 
     float yaw = scene.cameraPositionYaw.w;
