@@ -142,7 +142,6 @@ def test_successful_preflight_is_quiet(monkeypatch, capsys) -> None:
     assert capsys.readouterr().err == ""
 
 
-
 def test_missing_python_bindings_include_install_commands(monkeypatch) -> None:
     install_fake_dependencies(
         monkeypatch,
@@ -150,7 +149,7 @@ def test_missing_python_bindings_include_install_commands(monkeypatch) -> None:
     )
 
     missing = preflight.check_dependencies()
-    combined = "\\n".join(missing)
+    combined = "\n".join(missing)
 
     assert len(missing) == 2
     assert "vulkan" in combined
