@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import shutil
+import struct
 import subprocess
 import tempfile
 from pathlib import Path
@@ -11,6 +12,7 @@ from math import radians, tan
 from typing import Any
 
 from .camera import Camera
+from .mesh import Mesh, VERTEX_STRIDE
 
 
 PUSH_CONSTANT_SIZE = 112  # 48 bytes of camera data + 64 bytes for a model matrix.
@@ -18,11 +20,10 @@ PUSH_CONSTANT_SIZE = 112  # 48 bytes of camera data + 64 bytes for a model matri
 
 @dataclass(frozen=True)
 class RenderItem:
-    """One draw using shader-generated geometry and a model transform."""
+    """One draw of a reusable mesh with a model transform."""
 
+    mesh: Mesh
     model_matrix: tuple[float, ...]
-    first_vertex: int
-    vertex_count: int
 
 
 def _identity_matrix() -> tuple[float, ...]:
@@ -45,13 +46,105 @@ def _translation_matrix(x: float, y: float, z: float) -> tuple[float, ...]:
     )
 
 
-class CubeRenderer:
-    """Render a rotating 3D cube into Anura's swapchain.
 
-    Geometry is generated in the vertex shader from gl_VertexIndex. This keeps
-    the first cube milestone focused on graphics pipelines, depth testing,
-    push constants, and presentation instead of buffer management.
-    """
+def _pack_vertices(vertices: list[tuple[tuple[float, float, float], tuple[float, float, float], float]]) -> bytes:
+    """Pack position, color, and ground flag into the 28-byte vertex format."""
+    return b"".join(
+        struct.pack("<7f", *position, *color, is_ground)
+        for position, color, is_ground in vertices
+    )
+
+
+def _pack_indices(indices: list[int]) -> bytes:
+    """Pack indices as little-endian unsigned 32-bit integers."""
+    return struct.pack(f"<{len(indices)}I", *indices)
+
+
+def _create_cube_mesh(backend: Any) -> Mesh:
+    """Create the six-colored cube using 24 face-local vertices and 36 indices."""
+    faces = (
+        (
+            (
+                (-1.0, -1.0, 1.0), (1.0, -1.0, 1.0),
+                (1.0, 1.0, 1.0), (-1.0, 1.0, 1.0),
+            ),
+            (0.96, 0.33, 0.30),
+        ),
+        (
+            (
+                (1.0, -1.0, -1.0), (-1.0, -1.0, -1.0),
+                (-1.0, 1.0, -1.0), (1.0, 1.0, -1.0),
+            ),
+            (0.93, 0.65, 0.26),
+        ),
+        (
+            (
+                (1.0, -1.0, 1.0), (1.0, -1.0, -1.0),
+                (1.0, 1.0, -1.0), (1.0, 1.0, 1.0),
+            ),
+            (0.30, 0.72, 0.57),
+        ),
+        (
+            (
+                (-1.0, -1.0, -1.0), (-1.0, -1.0, 1.0),
+                (-1.0, 1.0, 1.0), (-1.0, 1.0, -1.0),
+            ),
+            (0.29, 0.57, 0.91),
+        ),
+        (
+            (
+                (-1.0, 1.0, 1.0), (1.0, 1.0, 1.0),
+                (1.0, 1.0, -1.0), (-1.0, 1.0, -1.0),
+            ),
+            (0.66, 0.43, 0.85),
+        ),
+        (
+            (
+                (-1.0, -1.0, -1.0), (1.0, -1.0, -1.0),
+                (1.0, -1.0, 1.0), (-1.0, -1.0, 1.0),
+            ),
+            (0.90, 0.43, 0.66),
+        ),
+    )
+
+    vertices = []
+    indices = []
+    for face_vertices, color in faces:
+        first_vertex = len(vertices)
+        vertices.extend((position, color, 0.0) for position in face_vertices)
+        indices.extend(
+            (
+                first_vertex,
+                first_vertex + 1,
+                first_vertex + 2,
+                first_vertex,
+                first_vertex + 2,
+                first_vertex + 3,
+            )
+        )
+
+    return Mesh(backend, _pack_vertices(vertices), _pack_indices(indices))
+
+
+def _create_ground_mesh(backend: Any) -> Mesh:
+    """Create the 20-by-20 ground quad with indexed triangles."""
+    color = (0.14, 0.19, 0.22)
+    positions = (
+        (-10.0, 0.0, -10.0),
+        (10.0, 0.0, -10.0),
+        (10.0, 0.0, 10.0),
+        (-10.0, 0.0, 10.0),
+    )
+    vertices = [(position, color, 1.0) for position in positions]
+    return Mesh(
+        backend,
+        _pack_vertices(vertices),
+        _pack_indices([0, 1, 2, 0, 2, 3]),
+    )
+
+
+class CubeRenderer:
+    """Render reusable cube and ground meshes into Anura's swapchain."""
 
     def __init__(self, backend: Any, camera: Camera | None = None) -> None:
         self.backend = backend
@@ -59,23 +152,8 @@ class CubeRenderer:
         self.device = backend.device
         self.extent = backend.extent
         self.camera = camera if camera is not None else Camera()
-        self.items = [
-            RenderItem(
-                model_matrix=_translation_matrix(0.0, 1.0, 0.0),
-                first_vertex=0,
-                vertex_count=36,
-            ),
-            RenderItem(
-                model_matrix=_translation_matrix(3.0, 1.0, 0.0),
-                first_vertex=0,
-                vertex_count=36,
-            ),
-            RenderItem(
-                model_matrix=_identity_matrix(),
-                first_vertex=36,
-                vertex_count=6,
-            ),
-        ]
+        self.meshes: list[Mesh] = []
+        self.items: list[RenderItem] = []
 
         self.image_views: list[Any] = []
         self.depth_image = None
@@ -87,6 +165,25 @@ class CubeRenderer:
         self.pipeline = None
 
         try:
+            cube_mesh = _create_cube_mesh(backend)
+            self.meshes.append(cube_mesh)
+            ground_mesh = _create_ground_mesh(backend)
+            self.meshes.append(ground_mesh)
+            self.items = [
+                RenderItem(
+                    mesh=cube_mesh,
+                    model_matrix=_translation_matrix(0.0, 1.0, 0.0),
+                ),
+                RenderItem(
+                    mesh=cube_mesh,
+                    model_matrix=_translation_matrix(3.0, 1.0, 0.0),
+                ),
+                RenderItem(
+                    mesh=ground_mesh,
+                    model_matrix=_identity_matrix(),
+                ),
+            ]
+
             self._create_swapchain_image_views()
             self._create_depth_resources()
             self._create_render_pass()
@@ -378,12 +475,37 @@ class CubeRenderer:
                     pName="main",
                 ),
             ]
+            vertex_binding = vk.VkVertexInputBindingDescription(
+                binding=0,
+                stride=VERTEX_STRIDE,
+                inputRate=vk.VK_VERTEX_INPUT_RATE_VERTEX,
+            )
+            vertex_attributes = [
+                vk.VkVertexInputAttributeDescription(
+                    location=0,
+                    binding=0,
+                    format=vk.VK_FORMAT_R32G32B32_SFLOAT,
+                    offset=0,
+                ),
+                vk.VkVertexInputAttributeDescription(
+                    location=1,
+                    binding=0,
+                    format=vk.VK_FORMAT_R32G32B32_SFLOAT,
+                    offset=12,
+                ),
+                vk.VkVertexInputAttributeDescription(
+                    location=2,
+                    binding=0,
+                    format=vk.VK_FORMAT_R32_SFLOAT,
+                    offset=24,
+                ),
+            ]
             vertex_input = vk.VkPipelineVertexInputStateCreateInfo(
                 sType=vk.VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO,
-                vertexBindingDescriptionCount=0,
-                pVertexBindingDescriptions=None,
-                vertexAttributeDescriptionCount=0,
-                pVertexAttributeDescriptions=None,
+                vertexBindingDescriptionCount=1,
+                pVertexBindingDescriptions=[vertex_binding],
+                vertexAttributeDescriptionCount=len(vertex_attributes),
+                pVertexAttributeDescriptions=vertex_attributes,
             )
             input_assembly = vk.VkPipelineInputAssemblyStateCreateInfo(
                 sType=vk.VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO,
@@ -638,11 +760,25 @@ class CubeRenderer:
                 PUSH_CONSTANT_SIZE,
                 push_data,
             )
-            vk.vkCmdDraw(
+            vk.vkCmdBindVertexBuffers(
                 command,
-                item.vertex_count,
+                0,
                 1,
-                item.first_vertex,
+                [item.mesh.vertex_buffer.handle],
+                [0],
+            )
+            vk.vkCmdBindIndexBuffer(
+                command,
+                item.mesh.index_buffer.handle,
+                0,
+                vk.VK_INDEX_TYPE_UINT32,
+            )
+            vk.vkCmdDrawIndexed(
+                command,
+                item.mesh.index_count,
+                1,
+                0,
+                0,
                 0,
             )
 
@@ -689,6 +825,11 @@ class CubeRenderer:
             vk.vkDeviceWaitIdle(self.device)
         except Exception:
             pass
+
+        for mesh in reversed(self.meshes):
+            mesh.close()
+        self.meshes.clear()
+        self.items.clear()
 
         for framebuffer in reversed(self.framebuffers):
             vk.vkDestroyFramebuffer(self.device, framebuffer, None)
