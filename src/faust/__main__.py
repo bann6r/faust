@@ -6,7 +6,7 @@ import argparse
 import sys
 
 from .config import EngineConfig
-from .engine import Engine
+from .preflight import run_preflight
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -19,7 +19,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     arguments = parser.parse_args(argv)
 
+    if run_preflight(debug=arguments.debug) != 0:
+        return 1
+
     try:
+        from .engine import Engine
+
         Engine(EngineConfig(debug=arguments.debug)).run()
     except KeyboardInterrupt:
         print("\n[Faust] Interrupted; shutting down.")
