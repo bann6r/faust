@@ -340,24 +340,21 @@ class CubeRenderer:
                 topology=vk.VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
                 primitiveRestartEnable=vk.VK_FALSE,
             )
-            viewport = vk.VkViewport(
-                x=0.0,
-                y=0.0,
-                width=float(self.extent.width),
-                height=float(self.extent.height),
-                minDepth=0.0,
-                maxDepth=1.0,
-            )
-            scissor = vk.VkRect2D(
-                offset=vk.VkOffset2D(x=0, y=0),
-                extent=self.extent,
-            )
             viewport_state = vk.VkPipelineViewportStateCreateInfo(
                 sType=vk.VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO,
                 viewportCount=1,
-                pViewports=[viewport],
+                pViewports=None,
                 scissorCount=1,
-                pScissors=[scissor],
+                pScissors=None,
+            )
+            dynamic_states = [
+                vk.VK_DYNAMIC_STATE_VIEWPORT,
+                vk.VK_DYNAMIC_STATE_SCISSOR,
+            ]
+            dynamic_state_info = vk.VkPipelineDynamicStateCreateInfo(
+                sType=vk.VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO,
+                dynamicStateCount=len(dynamic_states),
+                pDynamicStates=dynamic_states,
             )
             rasterization = vk.VkPipelineRasterizationStateCreateInfo(
                 sType=vk.VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO,
@@ -417,6 +414,7 @@ class CubeRenderer:
                 pMultisampleState=multisampling,
                 pDepthStencilState=depth_state,
                 pColorBlendState=blend_state,
+                pDynamicState=dynamic_state_info,
                 layout=self.pipeline_layout,
                 renderPass=self.render_pass,
                 subpass=0,
@@ -435,6 +433,47 @@ class CubeRenderer:
                 vk.vkDestroyShaderModule(self.device, vertex_module, None)
             if fragment_module is not None:
                 vk.vkDestroyShaderModule(self.device, fragment_module, None)
+
+    def recreate_swapchain(self) -> None:
+        """Rebuild swapchain-dependent resources after a framebuffer resize."""
+        vk = self.vk
+        vk.vkDeviceWaitIdle(self.device)
+
+        for framebuffer in reversed(self.framebuffers):
+            vk.vkDestroyFramebuffer(self.device, framebuffer, None)
+        self.framebuffers.clear()
+
+        if self.pipeline is not None:
+            vk.vkDestroyPipeline(self.device, self.pipeline, None)
+            self.pipeline = None
+        if self.pipeline_layout is not None:
+            vk.vkDestroyPipelineLayout(self.device, self.pipeline_layout, None)
+            self.pipeline_layout = None
+        if self.render_pass is not None:
+            vk.vkDestroyRenderPass(self.device, self.render_pass, None)
+            self.render_pass = None
+
+        for image_view in reversed(self.image_views):
+            vk.vkDestroyImageView(self.device, image_view, None)
+        self.image_views.clear()
+
+        if self.depth_view is not None:
+            vk.vkDestroyImageView(self.device, self.depth_view, None)
+            self.depth_view = None
+        if self.depth_image is not None:
+            vk.vkDestroyImage(self.device, self.depth_image, None)
+            self.depth_image = None
+        if self.depth_memory is not None:
+            vk.vkFreeMemory(self.device, self.depth_memory, None)
+            self.depth_memory = None
+
+        self.backend.recreate_swapchain()
+        self.extent = self.backend.extent
+        self._create_swapchain_image_views()
+        self._create_depth_resources()
+        self._create_render_pass()
+        self._create_framebuffers()
+        self._create_pipeline()
 
     def render_frame(self, elapsed_time: float) -> None:
         """Draw the cube and ground plane from the active camera, then present."""
@@ -483,6 +522,33 @@ class CubeRenderer:
             command,
             vk.VK_PIPELINE_BIND_POINT_GRAPHICS,
             self.pipeline,
+        )
+
+        vk.vkCmdSetViewport(
+            command,
+            0,
+            1,
+            [
+                vk.VkViewport(
+                    x=0.0,
+                    y=0.0,
+                    width=float(self.extent.width),
+                    height=float(self.extent.height),
+                    minDepth=0.0,
+                    maxDepth=1.0,
+                )
+            ],
+        )
+        vk.vkCmdSetScissor(
+            command,
+            0,
+            1,
+            [
+                vk.VkRect2D(
+                    offset=vk.VkOffset2D(x=0, y=0),
+                    extent=self.extent,
+                )
+            ],
         )
 
         aspect = float(self.extent.width) / float(self.extent.height)
