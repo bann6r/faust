@@ -8,13 +8,13 @@ anura is faust's renderer subsystem. it owns the window and graphics backend so 
 
 the runtime creates a glfw window, initializes vulkan presentation, and renders two static six-colour cubes above a 20 x 20 ground grid. both cubes share one mesh. anura uses a perspective camera with keyboard movement and right-mouse look. the renderer now gets geometry from python-side vertex and index data instead of generating it from `gl_VertexIndex` in the vertex shader.
 
-the new `Buffer` and `Mesh` resources are merged into `main`. the mesh-buffer checkpoint still needs its local test and runtime pass before it gets marked complete: `pytest`, `faust --debug`, a visual check, and a resize check with no Vulkan validation errors.
+the new `Buffer` and `Mesh` resources are merged into `main` and have passed the local test and runtime checks.
 
 ## checkpoints
 
 - [x] **vulkan runtime:** glfw window, vulkan presentation, perspective camera, depth testing, and shader compilation.
 - [x] **stabilize anura:** debug validation through `faust --debug`, minimize handling, and swapchain resize/recreation.
-- [ ] **reusable mesh data:** `Buffer` and `Mesh` own vertex/index buffers, and render items draw indexed meshes. implementation is in `main`; local runtime verification is still pending.
+- [x] **reusable mesh data:** `Buffer` and `Mesh` own vertex/index buffers, and render items draw indexed meshes. tests, visual output, resize handling, and Vulkan validation have been checked.
 
 ## camera controls
 
