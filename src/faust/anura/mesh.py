@@ -8,7 +8,7 @@ from typing import Any
 from .buffer import Buffer
 
 
-VERTEX_STRIDE = 7 * 4
+VERTEX_STRIDE = 10 * 4
 INDEX_SIZE = 4
 
 

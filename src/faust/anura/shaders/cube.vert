@@ -10,16 +10,20 @@ layout(push_constant) uniform ScenePushConstants {
 layout(location = 0) in vec3 inPosition;
 layout(location = 1) in vec3 inColor;
 layout(location = 2) in float inIsGround;
+layout(location = 3) in vec3 inNormal;
 
 layout(location = 0) out vec3 faceColor;
 layout(location = 1) out vec3 worldPosition;
 layout(location = 2) flat out int isGround;
+layout(location = 3) out vec3 worldNormal;
 
 void main() {
     vec3 world = (scene.model * vec4(inPosition, 1.0)).xyz;
     faceColor = inColor;
     isGround = inIsGround > 0.5 ? 1 : 0;
     worldPosition = world;
+    // Model transforms are translation-only for now; apply mat3(scene.model) when rotation arrives.
+    worldNormal = inNormal;
 
     float yaw = scene.cameraPositionYaw.w;
     float pitch = scene.cameraPitchAspectTime.x;

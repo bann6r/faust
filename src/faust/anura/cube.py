@@ -46,12 +46,20 @@ def _translation_matrix(x: float, y: float, z: float) -> tuple[float, ...]:
     )
 
 
-
-def _pack_vertices(vertices: list[tuple[tuple[float, float, float], tuple[float, float, float], float]]) -> bytes:
-    """Pack position, color, and ground flag into the 28-byte vertex format."""
+def _pack_vertices(
+    vertices: list[
+        tuple[
+            tuple[float, float, float],
+            tuple[float, float, float],
+            float,
+            tuple[float, float, float],
+        ]
+    ],
+) -> bytes:
+    """Pack position, color, ground flag, and normal into the 40-byte vertex format."""
     return b"".join(
-        struct.pack("<7f", *position, *color, is_ground)
-        for position, color, is_ground in vertices
+        struct.pack("<10f", *position, *color, is_ground, *normal)
+        for position, color, is_ground, normal in vertices
     )
 
 
@@ -69,6 +77,7 @@ def _create_cube_mesh(backend: Any) -> Mesh:
                 (1.0, 1.0, 1.0), (-1.0, 1.0, 1.0),
             ),
             (0.96, 0.33, 0.30),
+            (0.0, 0.0, 1.0),
         ),
         (
             (
@@ -76,6 +85,7 @@ def _create_cube_mesh(backend: Any) -> Mesh:
                 (-1.0, 1.0, -1.0), (1.0, 1.0, -1.0),
             ),
             (0.93, 0.65, 0.26),
+            (0.0, 0.0, -1.0),
         ),
         (
             (
@@ -83,6 +93,7 @@ def _create_cube_mesh(backend: Any) -> Mesh:
                 (1.0, 1.0, -1.0), (1.0, 1.0, 1.0),
             ),
             (0.30, 0.72, 0.57),
+            (1.0, 0.0, 0.0),
         ),
         (
             (
@@ -90,6 +101,7 @@ def _create_cube_mesh(backend: Any) -> Mesh:
                 (-1.0, 1.0, 1.0), (-1.0, 1.0, -1.0),
             ),
             (0.29, 0.57, 0.91),
+            (-1.0, 0.0, 0.0),
         ),
         (
             (
@@ -97,6 +109,7 @@ def _create_cube_mesh(backend: Any) -> Mesh:
                 (1.0, 1.0, -1.0), (-1.0, 1.0, -1.0),
             ),
             (0.66, 0.43, 0.85),
+            (0.0, 1.0, 0.0),
         ),
         (
             (
@@ -104,14 +117,18 @@ def _create_cube_mesh(backend: Any) -> Mesh:
                 (1.0, -1.0, 1.0), (-1.0, -1.0, 1.0),
             ),
             (0.90, 0.43, 0.66),
+            (0.0, -1.0, 0.0),
         ),
     )
 
     vertices = []
     indices = []
-    for face_vertices, color in faces:
+    for face_vertices, color, normal in faces:
         first_vertex = len(vertices)
-        vertices.extend((position, color, 0.0) for position in face_vertices)
+        vertices.extend(
+            (position, color, 0.0, normal)
+            for position in face_vertices
+        )
         indices.extend(
             (
                 first_vertex,
@@ -129,13 +146,14 @@ def _create_cube_mesh(backend: Any) -> Mesh:
 def _create_ground_mesh(backend: Any) -> Mesh:
     """Create the 20-by-20 ground quad with indexed triangles."""
     color = (0.14, 0.19, 0.22)
+    normal = (0.0, 1.0, 0.0)
     positions = (
         (-10.0, 0.0, -10.0),
         (10.0, 0.0, -10.0),
         (10.0, 0.0, 10.0),
         (-10.0, 0.0, 10.0),
     )
-    vertices = [(position, color, 1.0) for position in positions]
+    vertices = [(position, color, 1.0, normal) for position in positions]
     return Mesh(
         backend,
         _pack_vertices(vertices),
@@ -498,6 +516,12 @@ class CubeRenderer:
                     binding=0,
                     format=vk.VK_FORMAT_R32_SFLOAT,
                     offset=24,
+                ),
+                vk.VkVertexInputAttributeDescription(
+                    location=3,
+                    binding=0,
+                    format=vk.VK_FORMAT_R32G32B32_SFLOAT,
+                    offset=28,
                 ),
             ]
             vertex_input = vk.VkPipelineVertexInputStateCreateInfo(
