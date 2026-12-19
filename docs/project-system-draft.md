@@ -96,7 +96,7 @@ the hierarchy should feel familiar to roblox studio's explorer:
 
 a model should be saveable independently and reusable in multiple levels. its hierarchy and child relationships should be preserved when instantiated.
 
-proposed model extension: `.fstmodel`. this is a proposal, not a finalized serialization format.
+proposed model extension: `.fsm`. this is a proposal, not a finalized serialization format.
 
 ## 7. fauscript and script attachments
 
