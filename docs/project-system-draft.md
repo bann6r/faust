@@ -8,7 +8,7 @@ this document records the current direction for faust's project workflow. it is 
 ## 1. core principles
 
 - faust owns its project, level, model, object, and resource systems.
-- a project is a directory with a `project.fstproj` descriptor.
+- a project is a directory with a `project.fsp` descriptor.
 - projects are editable folders, not opaque archives.
 - the editor workflow may take inspiration from godot's project manager and roblox studio's explorer / object hierarchy.
 - **a 3d file must not automatically become one flattened mesh.** preserve separable content whenever the source format and importer expose it.
@@ -20,12 +20,12 @@ proposed example:
 
 ```text
 MyGame/
-├── project.fstproj
+├── project.fsp
 ├── levels/
 │   ├── MainMenu/
-│   │   └── MainMenu.fstlvl
+│   │   └── MainMenu.fsl
 │   └── World/
-│       └── World.fstlvl
+│       └── World.fsl
 ├── assets/
 │   ├── models/
 │   ├── textures/
@@ -37,9 +37,9 @@ MyGame/
 
 the exact folder names can remain user-editable. faust should not require every project to use every suggested folder.
 
-## 3. project descriptor: `project.fstproj`
+## 3. project descriptor: `project.fsp`
 
-the `.fstproj` file is the project descriptor, similar in purpose to a godot project file. it lives at the project root and contains project identity and settings; it does not package all project content into one file.
+the `.fsp` file is the project descriptor, similar in purpose to a godot project file. it lives at the project root and contains project identity and settings; it does not package all project content into one file.
 
 initial format proposal: utf-8 json with a version field.
 
@@ -71,8 +71,8 @@ the intended workflow:
 
 1. launch faust into a project manager (final launch behavior is still to be decided).
 2. create a project by choosing a name and directory; faust creates the descriptor and starter folders.
-3. open an existing project by selecting its `.fstproj` file or project directory.
-4. import a project by locating its `.fstproj` file; importing should register/open the project, not flatten or rewrite its contents.
+3. open an existing project by selecting its `.fsp` file or project directory.
+4. import a project by locating its `.fsp` file; importing should register/open the project, not flatten or rewrite its contents.
 5. show recently opened projects, with missing paths handled gracefully.
 
 opening a project should validate the descriptor, determine the project root, initialize a project context, and then open the editor.
@@ -81,7 +81,7 @@ opening a project should validate the descriptor, determine the project root, in
 
 faust's editable/playable environment unit is called a **level**. do not call these scenes in the user-facing editor or project format.
 
-the level file extension is **`.fstlvl`**.
+the level file extension is **`.fsl`**.
 
 a level stores a hierarchy of objects and references to resources. it should support nested objects and models, transforms, properties, and script attachments. a level may reference reusable models rather than copying their source data into every level.
 
@@ -146,7 +146,7 @@ keep these responsibilities separate:
 
 - **project manager:** create, import, open, recent-project list.
 - **project system:** descriptor parsing, schema validation, project root, settings, path resolution.
-- **level system:** load/save `.fstlvl` level hierarchy.
+- **level system:** load/save `.fsl` level hierarchy.
 - **object / model system:** hierarchy, reusable model instances, ownership.
 - **fauscript system:** language source files, script attachments, and eventual runtime.
 - **asset importers:** parse supported formats and preserve separable source content.
@@ -159,7 +159,7 @@ anura remains the rendering subsystem. it consumes mesh, material, and other res
 these should be settled before the file formats and user interface are treated as stable:
 
 - should the project manager always appear at launch, or only when no project is already selected?
-- should `.fstlvl` and model files use json, a binary format, or a versioned hybrid?
+- should `.fsl` and model files use json, a binary format, or a versioned hybrid?
 - which 3d formats are in the first importer milestone?
 - how should embedded fauscript source be serialized, and how should external `.fsc` references be resolved?
 - should importing create editable native model data immediately, or keep a source-file link plus generated imported resources?
@@ -169,9 +169,9 @@ these should be settled before the file formats and user interface are treated a
 
 a minimal vertical slice should prove the workflow end-to-end:
 
-1. create a project and write `project.fstproj`.
+1. create a project and write `project.fsp`.
 2. close faust and reopen that project.
-3. create and save a level as `.fstlvl`.
+3. create and save a level as `.fsl`.
 4. attach a fauscript script or reference an external `.fsc` file.
 5. import a multi-part 3d asset and inspect its hierarchy.
 6. select an individual imported mesh/object in the hierarchy.
