@@ -145,7 +145,7 @@ importer expectations:
 - if a format genuinely contains only one mesh, importing one mesh is correct.
 - any future merge / flatten operation should be an explicit user choice, not the default import behavior.
 
-the importer should distinguish the source asset from the model definition that references/interprets it. faust may cache processed data under .faust/cache/, but should not silently modify the original source file. the .fsm must retain a usable reference to its source; deleting the original external asset breaks that dependency.
+the importer should distinguish the source asset from the model definition that references/interprets it. processed data may be cached by Faust in its own application/binary data location, outside the project directory. the exact cache location and lifecycle are not decided yet. caching must not silently modify the original source file. the .fsm must retain a usable reference to its source; deleting the original external asset breaks that dependency.
 
 ## 9. editor implications
 
